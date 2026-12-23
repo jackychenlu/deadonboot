@@ -1,0 +1,35 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb mesa-utils libgl1-mesa-dri love wine wine64
+      - run: go vet ./...
+      - run: go test -v ./...
+      # A picture of its own report, as a real browser shows it.
+      - if: runner.os == 'Linux'
+        run: |
+          go build .
+          ./deadonboot --out sample testdata/web/script-error || true
+          mkdir page && cp sample/report.html page/index.html
+          ./deadonboot --out page-check --watch 1s page
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.os }}
+          path: |
+            sample
+            page-check
+          if-no-files-found: ignore

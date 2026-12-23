@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{.Main.Title}} {{.Main.Name}}</title>
+<style>
+:root { --bg: #f7f7f5; --card: #fff; --ink: #1d1d1b; --soft: #63635e; --line: #dcdcd6; --good: #1d7a46; --bad: #b3261e; --unsure: #8a5a00 }
+@media (prefers-color-scheme: dark) { :root { --bg: #171716; --card: #21211f; --ink: #ededea; --soft: #a5a59e; --line: #3a3a37; --good: #6fd19b; --bad: #ff9a91; --unsure: #f0bf5e } }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif }
+main { max-width: 920px; margin: 0 auto; padding: 40px 20px 64px }
+h1 { font-size: 30px; line-height: 1.25; margin: 0 0 6px }
+.boots h1 { color: var(--good) } .broken h1 { color: var(--bad) } .cannot-tell h1 { color: var(--unsure) }
+.name { font-weight: 600; overflow-wrap: anywhere }
+.facts, .when, figcaption { color: var(--soft); font-size: 14px }
+h2 { font-size: 15px; margin: 32px 0 10px; color: var(--soft); font-weight: 600 }
+.item { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 0 0 8px }
+.item strong { display: block }
+.item p { margin: 4px 0 0 }
+.item code { display: block; margin-top: 6px; font: 13px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; color: var(--soft) }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px }
+figure { margin: 0 }
+img { width: 100%; display: block; border: 1px solid var(--line); border-radius: 6px }
+pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 0; max-height: 420px; overflow: auto; font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere }
+hr { border: 0; border-top: 1px solid var(--line); margin: 48px 0 32px }
+.sub { font-size: 20px; color: var(--ink); margin-top: 0 }
+</style>
+{{define "run"}}
+<div class="name">{{.R.Name}}</div>
+<div class="facts">{{.R.Facts}}</div>
+{{range .R.Groups}}<h2>{{.Label}}</h2>
+{{range .Items}}<div class="item"><strong>{{.Title}}</strong>{{if .Help}}<p>{{.Help}}</p>{{end}}{{range .Detail}}<code>{{.}}</code>{{end}}</div>
+{{end}}{{end}}
+<h2>{{.L.pictures}}</h2>
+{{if .R.Shots}}<div class="shots">{{range .R.Shots}}<figure><img src="{{.Src}}" alt="{{.At}} {{.Blank}}"><figcaption>{{.At}}{{if .Blank}}, {{.Blank}}{{end}}</figcaption></figure>{{end}}</div>{{else}}<p>{{.L.noshot}}</p>{{end}}
+<h2>{{.L.log}}</h2>
+{{if .R.Log}}<pre>{{.R.Log}}</pre>{{else}}<p>{{.L.nolog}}</p>{{end}}
+{{end}}
+<main class="{{.Class}}">
+<h1>{{.Main.Title}}</h1>
+{{template "run" (pair .Main .L)}}
+{{with .Control}}<hr><h2 class="sub">{{$.L.control}}: {{.Title}}</h2>{{template "run" (pair . $.L)}}{{end}}
+<p class="when">deadonboot · {{.When}}</p>
+</main>
+</html>

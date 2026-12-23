@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gumdrop</title>
+<canvas id="c" width="640" height="400"></canvas>
+<p>Gumdrop Games</p>
+<script src="art/hero.js"></script>
+<script>
+const g = document.getElementById("c").getContext("2d");
+let t = 0;
+function frame() {
+  t++;
+  g.fillStyle = "#18142e"; g.fillRect(0, 0, 640, 400);
+  g.fillStyle = "#ff69a0"; g.fillRect(40 + t * 3 % 500, 160, 60, 60);
+  requestAnimationFrame(frame);
+}
+frame();
+</script>

@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gumdrop</title>
+<canvas id="c" width="640" height="400"></canvas>
+<p>Gumdrop Games</p>
+<script>
+const gl = document.getElementById("c").getContext("webgl2");
+if (!gl) throw new Error("WebGL 2 is not supported");
+const part = (kind, text) => { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); return s; };
+const p = gl.createProgram();
+gl.attachShader(p, part(gl.VERTEX_SHADER, `#version 300 es
+uniform float t;
+void main() { float a = float(gl_VertexID) * 2.0944 + t; gl_Position = vec4(cos(a) * .6, sin(a) * .8, 0, 1); }`));
+gl.attachShader(p, part(gl.FRAGMENT_SHADER, `#version 300 es
+precision mediump float; out vec4 c;
+void main() { c = vec4(1, .41, .63, 1); }`));
+gl.linkProgram(p); gl.useProgram(p);
+function frame(ms) {
+  gl.clearColor(.09, .08, .18, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform1f(gl.getUniformLocation(p, "t"), ms / 500);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
