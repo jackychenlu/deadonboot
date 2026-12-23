@@ -124,10 +124,11 @@ deadonboot --lang zh-TW --out report ./build
 |---|---|
 | Linux 版 | 在沒有顯示卡的 Ubuntu 24.04 上跑過：一個小測試遊戲的 20 種情況（有好有壞）、LÖVE 11.5、Godot 4.8 |
 | 用 Wine 跑 Windows 版 | 用測試遊戲在 Wine 9 上跑過。Godot 4.8 在這版 Wine 還沒畫圖就當掉，工具回答「無法判斷」，這是對的 |
-| 真的 Windows | 還沒。Windows 版的工具只在 Wine 裡跑過 |
-| 網頁版 | 只用 Chrome 的替身跑過，還沒用真的 Chrome |
+| 在 Windows 上跑 Windows 版 | 用測試遊戲在 GitHub 的 Windows Server 2025 上跑過。那裡沒有顯示卡，OpenGL 只有 1.1，所以黑畫面會回答「無法判斷」，加上 `--control` 才有明確答案 |
+| 網頁版 | 用小測試頁面在 GitHub 的 Linux 和 Windows 上、以真的 Chrome 跑過，包括 WebGL 2。還沒試過 Godot 或 Unity 匯出的網頁 |
 | Unity、Unreal、GLFW、SDL | 沒有啟動過，只用範例訊息確認認得出它們的錯誤 |
-| 有顯示卡的電腦、macOS、ARM | 沒試過 |
+| 有顯示卡的電腦、一般家用版 Windows、macOS、ARM | 沒試過 |
+| 報告頁的外觀 | 在 Chrome 打得開，還沒有人看過 |
 
 ## 測試
 

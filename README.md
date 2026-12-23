@@ -124,10 +124,11 @@ This is a first version. Everything below was run by automated tests on 23 Decem
 |---|---|
 | Linux builds | Ran on Ubuntu 24.04 without a graphics card: a small test game in 20 good and broken forms, LÖVE 11.5 and Godot 4.8 |
 | Windows builds in Wine | Ran in Wine 9 with the test game. Godot 4.8 crashes in that Wine before it draws; the answer was "cannot tell", as it should be |
-| Windows itself | Not yet. The Windows program itself ran in Wine only |
-| Web builds | Only with a stand-in for Chrome, not yet in a real one |
+| Windows builds on Windows | Ran on Windows Server 2025, on GitHub's servers, with the test game. These have no graphics card and only OpenGL 1.1, so a black screen is "cannot tell" there until you add `--control` |
+| Web builds | Ran in Chrome on Linux and Windows, on GitHub's servers, with small test pages, WebGL 2 included. No page exported from Godot or Unity yet |
 | Unity, Unreal, GLFW, SDL | Not started. Their error messages are recognised from sample lines only |
-| A computer with a graphics card, macOS, ARM | Not tried |
+| A computer with a graphics card, a home edition of Windows, macOS, ARM | Not tried |
+| The look of the report page | Opens in Chrome. No person has looked at it |
 
 ## Tests
 
