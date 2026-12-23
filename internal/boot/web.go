@@ -12,12 +12,14 @@ import (
 	"image/draw"
 	_ "image/png"
 	"io"
+	"io/fs"
 	"mime"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -71,6 +73,10 @@ func serve(dir string) (*http.Server, string, error) {
 	types := map[string]string{".wasm": "application/wasm", ".js": "text/javascript", ".mjs": "text/javascript", ".html": "text/html; charset=utf-8",
 		".css": "text/css", ".json": "application/json", ".data": "application/octet-stream", ".pck": "application/octet-stream", ".svg": "image/svg+xml"}
 	srv := &http.Server{ReadHeaderTimeout: 10 * time.Second, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !sameCapitals(root.FS(), strings.Trim(path.Clean(r.URL.Path), "/")) {
+			http.NotFound(w, r)
+			return
+		}
 		h := w.Header()
 		h.Set("Cache-Control", "no-store")
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
@@ -98,6 +104,34 @@ func serve(dir string) (*http.Server, string, error) {
 	srv.RegisterOnShutdown(func() { root.Close() })
 	go srv.Serve(ln)
 	return srv, "http://" + ln.Addr().String() + "/", nil
+}
+
+// sameCapitals is strict where Windows and macOS are not, because most web
+// hosts are strict too. It is true for a file that does not exist at all.
+func sameCapitals(files fs.FS, name string) bool {
+	if name == "" {
+		return true
+	}
+	dir := "."
+	for _, part := range strings.Split(name, "/") {
+		entries, err := fs.ReadDir(files, dir)
+		if err != nil {
+			return true
+		}
+		other := false
+		for _, e := range entries {
+			if e.Name() == part {
+				other = false
+				break
+			}
+			other = other || strings.EqualFold(e.Name(), part)
+		}
+		if other {
+			return false
+		}
+		dir = path.Join(dir, part)
+	}
+	return true
 }
 
 // page collects what a web game does.

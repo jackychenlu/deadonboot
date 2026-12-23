@@ -88,6 +88,7 @@ func TestJudge(t *testing.T) {
 		{"first start", linux, able, shown("Could not open settings.cfg, using defaults\nFailed to load save file: /home/x/save.dat.bak", fine...), Boots, ""},
 		{"no sound card", linux, able, shown("ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory", fine...), Boots, ""},
 		{"stopped by an error", linux, able, shown("Error: main.lua:7: attempt to index local 'candy' (a nil value)", "still", "still", "still"), Broken, "stuck-after-error"},
+		{"stopped by an error, later", linux, able, shown("Error: main.lua:7: no sugar", "black", "moved", "moved", "still", "still", "still"), Broken, "stuck-after-error"},
 
 		{"web file", web, able, Run{Window: true, Shots: shots(fine...), Requests: []BadRequest{{URL: "http://127.0.0.1:1/sugar.js", Why: "404"}}}, Broken, "missing-file"},
 		{"web capitals", web, able, Run{Window: true, Shots: shots(fine...), Requests: []BadRequest{{URL: "http://127.0.0.1:1/art/hero.png", Why: "404"}}}, Broken, "wrong-capitals"},

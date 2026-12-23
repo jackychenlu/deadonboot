@@ -18,7 +18,7 @@ var say = map[string]map[Lang]words{
 	"did-not-start":     {English: {"The game did not start", ""}, Chinese: {"遊戲沒有啟動", ""}},
 	"crash":             {English: {"The game crashed", ""}, Chinese: {"遊戲當掉了", ""}},
 	"ended-with-error":  {English: {"The game ended with an error", ""}, Chinese: {"遊戲因為錯誤結束了", ""}},
-	"stuck-after-error": {English: {"The game reported an error, and its picture never moved", ""}, Chinese: {"遊戲回報錯誤，而且畫面完全沒動", ""}},
+	"stuck-after-error": {English: {"The game reported an error, and its picture no longer moves", ""}, Chinese: {"遊戲回報錯誤，之後畫面就不動了", ""}},
 	"closed-itself":     {English: {"The game closed by itself, without an error code", ""}, Chinese: {"遊戲自己關掉了，沒有錯誤代碼", ""}},
 	"no-window":         {English: {"No window ever appeared", ""}, Chinese: {"一直沒有出現視窗", ""}},
 	"black-screen":      {English: {"The screen is black", ""}, Chinese: {"畫面是黑的", ""}},

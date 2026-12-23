@@ -102,8 +102,7 @@ func Judge(t *Target, m Machine, r Run, static []Finding, strict bool) (Verdict,
 		add(f)
 	}
 
-	still := notMoving(r)
-	if len(symptoms) == 0 && still && has(causes, "script-error") {
+	if len(symptoms) == 0 && notMoving(r, max(0, min(len(r.Shots)/2, len(r.Shots)-3))) && has(causes, "script-error") {
 		// Many engines paint the error, or leave the loading bar where it was.
 		symptoms = append(symptoms, Finding{"stuck-after-error", Symptom, nil})
 	}
@@ -276,11 +275,12 @@ func doubts(t *Target, m Machine, symptoms []Finding) (out []Finding) {
 	return
 }
 
-func notMoving(r Run) bool {
-	if !r.Window || r.Exited || len(r.Shots) < 3 || r.Shots[len(r.Shots)-1].Blank {
+// notMoving says whether the picture stood still from the given look onwards.
+func notMoving(r Run, from int) bool {
+	if !r.Window || r.Exited || len(r.Shots)-from < 3 || r.Shots[len(r.Shots)-1].Blank {
 		return false
 	}
-	for _, s := range r.Shots {
+	for _, s := range r.Shots[from:] {
 		if s.Moved {
 			return false
 		}
@@ -295,7 +295,7 @@ func notes(m Machine, r Run) (out []Finding) {
 	if m.Software {
 		out = append(out, Finding{"software-drawing", Note, []string{m.Graphics}})
 	}
-	if notMoving(r) {
+	if notMoving(r, 0) {
 		out = append(out, Finding{"still-picture", Note, nil})
 	}
 	return
