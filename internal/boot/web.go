@@ -143,6 +143,7 @@ type page struct {
 	run     *Run
 	crashed bool
 	asked   map[string]bool
+	mouse   map[string]any // where the player points; only the player uses it
 	conn    *conn
 	session string
 }
@@ -207,6 +208,8 @@ func runWeb(ctx context.Context, t *Target, home string, o Options) (m Machine, 
 	var before *image.RGBA
 	clock := time.NewTicker(tick)
 	defer clock.Stop()
+	var player *player
+	defer func() { player.stop() }()
 	slow := 0
 	var drawn time.Duration // when the first picture came
 watch:
@@ -221,6 +224,7 @@ watch:
 		case <-clock.C:
 		}
 		now := time.Since(began)
+		player.update(&r)
 		p.mu.Lock()
 		crashed := p.crashed
 		p.mu.Unlock()
@@ -237,7 +241,7 @@ watch:
 		} else {
 			slow, r.Hung = 0, false
 			shot := look(img, before)
-			shot.At = now
+			shot.At, shot.After = now, r.lastStep()
 			before = img
 			r.Shots = append(r.Shots, shot)
 			if len(r.Shots)%(8*keepShots) == 0 {
@@ -250,14 +254,25 @@ watch:
 		limit := o.Wait
 		if drawn != 0 {
 			limit = drawn + o.Watch
-			if n := len(r.Shots); r.Shots[n-1].Blank {
+			busy := r.Shots[len(r.Shots)-1].Blank || slow > 0
+			if busy {
 				limit = max(limit, o.Wait)
 			}
+			limit = player.limit(limit, o, &r, busy)
 		}
 		if now >= limit {
-			break
+			if player != nil || !r.ready(o) {
+				break
+			}
+			o.Say("play")
+			p.mu.Lock()
+			r.LogBefore = p.log.String()
+			p.mu.Unlock()
+			player = startPlaying(ctx, p, o.Steps, began)
 		}
 	}
+	player.stop()
+	player.update(&r)
 	r.Took = time.Since(began)
 	thin(r.Shots, keepShots)
 	c.mu.Lock()
@@ -365,6 +380,59 @@ func (p *page) shoot(ctx context.Context) (*image.RGBA, error) {
 	draw.Draw(img, img.Bounds(), image.Black, image.Point{}, draw.Src)
 	draw.Draw(img, img.Bounds(), src, src.Bounds().Min, draw.Over)
 	return img, nil
+}
+
+// press and its two neighbours send input the way Chrome's own tools do. The
+// page counts it as a real player, so sound and full screen are allowed too.
+func (p *page) press(k key, down bool) error {
+	e := map[string]any{"type": "keyUp", "key": k.dom, "code": k.code, "windowsVirtualKeyCode": k.vk, "nativeVirtualKeyCode": k.vk}
+	if down {
+		e["type"] = "rawKeyDown"
+		if k.text != "" {
+			e["type"], e["text"] = "keyDown", k.text
+		}
+	}
+	return p.input("Input.dispatchKeyEvent", e)
+}
+
+func (p *page) point(x, y float64) error {
+	at := []float64{0, 0, pageW, pageH}
+	if s, err := p.eval(context.Background(), biggestCanvas); err == nil {
+		var r []float64
+		if json.Unmarshal([]byte(s), &r); len(r) == 4 {
+			at = r
+		}
+	}
+	p.mouse = map[string]any{"x": at[0] + x*(at[2]-1), "y": at[1] + y*(at[3]-1)}
+	return p.move("mouseMoved", 0)
+}
+
+func (p *page) button(down bool) error {
+	if down {
+		return p.move("mousePressed", 1)
+	}
+	return p.move("mouseReleased", 0)
+}
+
+func (p *page) move(kind string, buttons int) error {
+	e := map[string]any{"type": kind, "x": p.mouse["x"], "y": p.mouse["y"], "buttons": buttons}
+	if kind != "mouseMoved" {
+		e["button"], e["clickCount"] = "left", 1
+	}
+	return p.input("Input.dispatchMouseEvent", e)
+}
+
+func (p *page) input(method string, params map[string]any) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	err := p.conn.call(ctx, p.session, method, params, nil)
+	// A page that is busy, has crashed or has moved on to another page does
+	// not answer. The pictures tell which of these it was.
+	var refused *refusal
+	if errors.As(err, &refused) && !strings.Contains(refused.why, "navigated or closed") {
+		return err
+	}
+	return nil
 }
 
 func (p *page) event(method string, raw json.RawMessage) {

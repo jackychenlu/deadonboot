@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gumdrop</title>
+<canvas id="c" width="640" height="400"></canvas>
+<p>Gumdrop Games</p>
+<script>
+// A still menu with a start button. Then the game runs.
+const c = document.getElementById("c"), g = c.getContext("2d");
+let t = 0;
+function menu() {
+  g.fillStyle = "#18142e"; g.fillRect(0, 0, 640, 400);
+  g.fillStyle = "#808080"; g.fillRect(270, 280, 100, 40);
+}
+function frame() {
+  t++;
+  g.fillStyle = "#18142e"; g.fillRect(0, 0, 640, 400);
+  g.fillStyle = "#ff69a0"; g.fillRect(40 + t * 3 % 500, 160, 60, 60);
+  requestAnimationFrame(frame);
+}
+let started = false;
+function start() {
+  if (started) return;
+  started = true;
+  frame();
+}
+addEventListener("keydown", (e) => { if (e.code === "Enter") start(); });
+c.addEventListener("mousedown", (e) => {
+  const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (x >= 270 && x < 370 && y >= 280 && y < 320) start();
+});
+menu();
+</script>

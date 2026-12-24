@@ -1,6 +1,8 @@
 package boot
 
 import (
+	"context"
+	"fmt"
 	"image"
 	"os"
 	"path/filepath"
@@ -189,5 +191,94 @@ func TestThinKeepsFirstAndLast(t *testing.T) {
 	}
 	if n != 6 || s[0].Img == nil || s[49].Img == nil {
 		t.Errorf("%d pictures left", n)
+	}
+}
+
+// Looks every 0.4 seconds, with one step after the first half.
+func TestJudgePlay(t *testing.T) {
+	linux := &Target{Kind: Linux, Dir: t.TempDir(), Exe: "gumdrop"}
+	still, moving, black := []string{"", "", "", ""}, []string{"moved", "moved", "moved", "moved"}, []string{"black", "black", "black", "black"}
+	const script = "SCRIPT ERROR: Invalid call"
+	for _, c := range []struct {
+		name          string
+		before, after []string
+		log           string
+		end           func(*Run)
+		want          Verdict
+		code, not     string
+	}{
+		{"starts to move", still, moving, "", nil, Boots, "", "no-reaction"},
+		{"nothing happens", still, still, "", nil, Boots, "no-reaction", "still-picture"},
+		{"a loading bar, then a menu that does nothing", append(append([]string{}, moving...), "", "", "", "", ""), still, "", nil, Boots, "no-reaction", ""},
+		{"moved all the time", moving, moving, "", nil, Boots, "", "no-reaction"},
+		{"only the menu moved", moving, still, "", nil, Boots, "", "no-reaction"},
+		{"goes black", still, black, "", nil, Broken, "after-play", ""},
+		{"black after a long wait", still, black, "", func(r *Run) {
+			for i := range r.Shots[:4] {
+				r.Shots = append([]Shot{{At: -time.Duration(i+1) * time.Hour}, {At: -time.Duration(i+1) * time.Hour}, {At: -time.Duration(i+1) * time.Hour}}, r.Shots...)
+			}
+		}, Broken, "after-play", ""},
+		{"closes", still, still, "", func(r *Run) { r.Exited, r.PlayEnd = true, 0 }, Broken, "after-play", "no-reaction"},
+		{"stops after an error", moving, still, script, nil, Broken, "after-play", ""},
+		{"had stopped before", still, still, script, func(r *Run) { r.LogBefore = script }, Broken, "stuck-after-error", "after-play"},
+		{"an early error, then a still level", moving, still, script + "\nlevel 1\n\n--- game.log ---\n" + script, func(r *Run) { r.LogBefore = script }, Boots, "script-error", "stuck-after-error"},
+		{"one error early and one after", moving, still, script + "\n" + script, func(r *Run) { r.LogBefore = script }, Broken, "stuck-after-error", ""},
+		{"goes on after an error", still, moving, script, nil, Boots, "script-error", "after-play"},
+		{"could not press", still, still, "", func(r *Run) { r.PlayError = "another window is in front" }, CannotTell, "could-not-play", "no-reaction"},
+		{"only waited", still, still, "", func(r *Run) { r.Played[0].Text = "wait 2s" }, Boots, "still-picture", "no-reaction"},
+	} {
+		r := shown(c.log, append(append([]string{}, c.before...), c.after...)...)
+		for i := range r.Shots {
+			r.Shots[i].At = time.Duration(i) * tick
+		}
+		at := time.Duration(len(c.before))*tick - tick/2
+		r.Played, r.PlayEnd = []Played{{"enter", at}}, at+1
+		if c.end != nil {
+			c.end(&r)
+		}
+		v, f := Judge(linux, able, r, nil, false)
+		if v != c.want || c.code != "" && !has(f, c.code) || c.not != "" && has(f, c.not) {
+			t.Errorf("%s: %s %v", c.name, v, f)
+		}
+	}
+}
+
+func TestParseSteps(t *testing.T) {
+	s, err := ParseSteps(" Enter, wait 2s,, click 25% 100%,CLICK, hold Right  1.5s , f12")
+	if err != nil || len(s) != 6 {
+		t.Fatal(s, err)
+	}
+	if s[0].key.dom != "Enter" || s[1].wait != 2*time.Second || s[2].x != 0.25 || s[2].y != 1 || s[3].x != 0.5 ||
+		s[4].down != 1500*time.Millisecond || s[4].Text != "hold Right 1.5s" || s[5].key.scan != 0x58 {
+		t.Errorf("%+v", s)
+	}
+	if k := keyboard["m"]; k.scan != 0x32 || k.vk != 'M' || k.code != "KeyM" {
+		t.Errorf("%+v", k)
+	}
+	for _, bad := range []string{"", " , ", "entr", "click 50 70", "click 50%", "click 101% 0%", "click nan% 0%", "wait", "wait 2", "wait -1s", "hold right", "hold 2s right", "enter enter"} {
+		if s, err := ParseSteps(bad); err == nil {
+			t.Errorf("%q gives %+v", bad, s)
+		}
+	}
+}
+
+type fakeHand struct{ did []string }
+
+func (h *fakeHand) press(k key, down bool) error {
+	h.did = append(h.did, fmt.Sprint(k.dom, down))
+	return nil
+}
+func (h *fakeHand) point(x, y float64) error { h.did = append(h.did, fmt.Sprint(x, y)); return nil }
+func (h *fakeHand) button(down bool) error   { h.did = append(h.did, fmt.Sprint(down)); return nil }
+
+// On Windows the keyboard is the real one, so nothing may stay pressed.
+func TestPlayerLetsGo(t *testing.T) {
+	h := &fakeHand{}
+	steps, _ := ParseSteps("hold right 5m, enter")
+	p := startPlaying(context.Background(), h, steps, time.Now())
+	time.Sleep(50 * time.Millisecond)
+	p.stop()
+	if got := strings.Join(h.did, ","); got != "ArrowRighttrue,ArrowRightfalse" {
+		t.Error(got)
 	}
 }

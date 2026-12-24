@@ -79,6 +79,21 @@ server.on('connection', (ws) => {
       }
     },
 
+    'Input.dispatchKeyEvent': ({ type, key, code }) => {
+      const { document, KeyboardEvent } = dom.window;
+      const name = type === 'keyUp' ? 'keyup' : 'keydown';
+      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(name, { key, code, bubbles: true }));
+      return {};
+    },
+
+    // Without a layout, every point belongs to the first canvas.
+    'Input.dispatchMouseEvent': ({ type, x, y, buttons }) => {
+      const { document, MouseEvent } = dom.window;
+      const name = { mouseMoved: 'mousemove', mousePressed: 'mousedown', mouseReleased: 'mouseup' }[type];
+      (document.querySelector('canvas') ?? document.body).dispatchEvent(new MouseEvent(name, { clientX: x, clientY: y, buttons, bubbles: true }));
+      return {};
+    },
+
     'Page.captureScreenshot': ({ clip }) => {
       const { document } = dom.window;
       const out = createCanvas(clip?.width ?? size.width, clip?.height ?? size.height);

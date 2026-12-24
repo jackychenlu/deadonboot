@@ -2,6 +2,7 @@ package boot
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"os"
@@ -9,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unsafe"
@@ -44,6 +46,11 @@ var (
 	pUpdateWindow     = user32.NewProc("UpdateWindow")
 	pFillRect         = user32.NewProc("FillRect")
 	pSetDpi           = user32.NewProc("SetProcessDpiAwarenessContext")
+	pGetForeground    = user32.NewProc("GetForegroundWindow")
+	pWindowFromPoint  = user32.NewProc("WindowFromPoint")
+	pGetCursorPos     = user32.NewProc("GetCursorPos")
+	pSetCursorPos     = user32.NewProc("SetCursorPos")
+	pSendInput        = user32.NewProc("SendInput")
 
 	pCreateCompatibleDC = gdi32.NewProc("CreateCompatibleDC")
 	pDeleteDC           = gdi32.NewProc("DeleteDC")
@@ -70,6 +77,9 @@ type wstage struct {
 	job  windows.Handle
 	home string
 	top  windows.HWND
+
+	mu   sync.Mutex
+	game windows.HWND // the window that the steps are for
 }
 
 type rect struct{ Left, Top, Right, Bottom int32 }
@@ -283,6 +293,9 @@ func (s *wstage) look() (v view) {
 		pSetForeground.Call(uintptr(best))
 		s.top = best
 	}
+	s.mu.Lock()
+	s.game = best
+	s.mu.Unlock()
 	v.img = grabScreen(best, false)
 	if !v.hung && (v.img == nil || look(v.img, nil).Blank) {
 		// Some windows show only when asked directly.
@@ -291,6 +304,107 @@ func (s *wstage) look() (v view) {
 		}
 	}
 	return
+}
+
+// These are the real keyboard and mouse of the person who is signed in. So
+// nothing is pressed unless one of the game's own windows would get it.
+var errInFront = errors.New("another window is in front of the game")
+
+func (s *wstage) owns(h uintptr) bool {
+	var pid uint32
+	pGetWindowPid.Call(h, uintptr(unsafe.Pointer(&pid)))
+	return h != 0 && s.pids()[pid]
+}
+
+func (s *wstage) current() uintptr {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return uintptr(s.game)
+}
+
+func (s *wstage) press(k key, down bool) error {
+	const up, extended = 0x2, 0x1
+	var flags uint32
+	if k.extended {
+		flags = extended
+	}
+	if !down {
+		return sendKey(k, flags|up)
+	}
+	for i := 0; ; i++ {
+		if front, _, _ := pGetForeground.Call(); s.owns(front) {
+			break
+		}
+		if i == 10 {
+			return errInFront
+		}
+		pSetForeground.Call(s.current())
+		time.Sleep(50 * time.Millisecond)
+	}
+	return sendKey(k, flags)
+}
+
+// inputEvent is Windows' INPUT. Its inner part means one thing for a key and
+// another for the mouse, so the fields have no names of their own.
+type inputEvent struct {
+	Kind uint32
+	In   struct {
+		A, B, C, D, E uint32
+		Extra         uintptr
+	}
+}
+
+func sendKey(k key, flags uint32) error {
+	e := inputEvent{Kind: 1}
+	e.In.A, e.In.B = uint32(k.vk)|uint32(k.scan)<<16, flags
+	return send(e)
+}
+
+func sendMouse(flags uint32) error {
+	var e inputEvent
+	e.In.D = flags
+	return send(e)
+}
+
+func send(e inputEvent) error {
+	if n, _, err := pSendInput.Call(1, uintptr(unsafe.Pointer(&e)), unsafe.Sizeof(e)); n != 1 {
+		return fmt.Errorf("Windows did not take the input: %w", err)
+	}
+	return nil
+}
+
+type point struct{ X, Y int32 }
+
+func (s *wstage) point(x, y float64) error {
+	h := s.current()
+	var r rect
+	var at point
+	pGetClientRect.Call(h, uintptr(unsafe.Pointer(&r)))
+	pClientToScreen.Call(h, uintptr(unsafe.Pointer(&at)))
+	at.X += int32(x * float64(r.Right-1))
+	at.Y += int32(y * float64(r.Bottom-1))
+	if ok, _, err := pSetCursorPos.Call(uintptr(at.X), uintptr(at.Y)); ok == 0 {
+		return fmt.Errorf("the mouse cannot be moved: %w", err)
+	}
+	// A game that asks for raw input sees only real movement.
+	return sendMouse(0x1)
+}
+
+func (s *wstage) button(down bool) error {
+	const leftDown, leftUp = 0x2, 0x4
+	if !down {
+		return sendMouse(leftUp)
+	}
+	var at point
+	pGetCursorPos.Call(uintptr(unsafe.Pointer(&at)))
+	place := []uintptr{uintptr(uint32(at.X)) | uintptr(uint32(at.Y))<<32} // both halves in one
+	if unsafe.Sizeof(place[0]) == 4 {
+		place = []uintptr{uintptr(at.X), uintptr(at.Y)}
+	}
+	if h, _, _ := pWindowFromPoint.Call(place...); !s.owns(h) {
+		return errInFront
+	}
+	return sendMouse(leftDown)
 }
 
 func className(h windows.HWND) string {

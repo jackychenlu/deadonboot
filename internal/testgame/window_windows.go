@@ -41,7 +41,7 @@ type class struct {
 
 func open(w, h int) {
 	name, _ := windows.UTF16PtrFromString("Gumdrop")
-	c := class{Proc: defWindowProc.Addr(), Name: name}
+	c := class{Proc: windows.NewCallback(proc), Name: name}
 	c.Size = uint32(unsafe.Sizeof(c))
 	registerClass.Call(uintptr(unsafe.Pointer(&c)))
 	const popup, visible = 0x80000000, 0x10000000
@@ -50,6 +50,20 @@ func open(w, h int) {
 		panic(err)
 	}
 	dc, _, _ = getDC.Call(hwnd)
+}
+
+func proc(h, msg, w, l uintptr) uintptr {
+	const keyDown, keyUp, buttonDown = 0x100, 0x101, 0x201
+	switch {
+	case msg == buttonDown:
+		clicked, clickX, clickY = true, int(int16(l)), int(int16(l>>16))
+	case (msg == keyDown || msg == keyUp) && w == 0x0D:
+		enterDown = msg == keyDown
+	case (msg == keyDown || msg == keyUp) && w == 0x27:
+		rightDown = msg == keyDown
+	}
+	r, _, _ := defWindowProc.Call(h, msg, w, l)
+	return r
 }
 
 func fill(left, top, w, h int, c color.RGBA) {

@@ -7,7 +7,18 @@ function love.load(args)
   if mode == "script-error" then local candy; candy.sugar = 1 end
 end
 
-function love.update(dt) t = t + dt end
+-- "start-black" and the like wait at a still menu for Enter or a click.
+local function start()
+  if mode:sub(1, 5) ~= "start" then return end
+  mode = mode:sub(7)
+  print("the candy opens")
+  if mode == "crash" then local candy; candy.sugar = 1 end
+end
+
+function love.keypressed(key) if key == "return" then start() end end
+function love.mousepressed() start() end
+
+function love.update(dt) if mode:sub(1, 5) ~= "start" then t = t + dt end end
 
 function love.draw()
   if mode == "black" then return end

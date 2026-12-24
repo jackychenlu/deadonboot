@@ -3,6 +3,7 @@ package boot
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"io"
@@ -13,11 +14,13 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/jezek/xgb"
 	"github.com/jezek/xgb/xproto"
+	"github.com/jezek/xgb/xtest"
 	"golang.org/x/sys/unix"
 )
 
@@ -34,6 +37,9 @@ type xstage struct {
 	wine    string
 	env     []string
 	pid     int
+
+	mu sync.Mutex
+	at image.Rectangle // the game's window, for the mouse
 }
 
 func newStage(ctx context.Context, t *Target, home string) (stage, Machine, error) {
@@ -226,8 +232,45 @@ func (s *xstage) look() (v view) {
 		xproto.ConfigureWindow(s.x, win, xproto.ConfigWindowStackMode, []uint32{xproto.StackModeAbove})
 		s.focused = win
 	}
+	s.mu.Lock()
+	s.at = best
+	s.mu.Unlock()
 	v.img = s.grab(best.Min.X, best.Min.Y, best.Dx(), best.Dy())
 	return
+}
+
+// press uses XTEST, so that the game cannot tell it from a real keyboard.
+func (s *xstage) press(k key, down bool) error {
+	first := xproto.Setup(s.x).MinKeycode
+	n := xproto.Setup(s.x).MaxKeycode - first + 1
+	m, err := xproto.GetKeyboardMapping(s.x, first, byte(n)).Reply()
+	if err != nil {
+		return err
+	}
+	for i := 0; i < len(m.Keysyms); i += int(m.KeysymsPerKeycode) {
+		if uint32(m.Keysyms[i]) == k.sym {
+			return s.fake(map[bool]byte{true: xproto.KeyPress, false: xproto.KeyRelease}[down], byte(first)+byte(i/int(m.KeysymsPerKeycode)), 0, 0)
+		}
+	}
+	return errors.New("the hidden screen has no such key")
+}
+
+func (s *xstage) point(x, y float64) error {
+	s.mu.Lock()
+	at := s.at
+	s.mu.Unlock()
+	return s.fake(xproto.MotionNotify, 0, at.Min.X+int(x*float64(at.Dx()-1)), at.Min.Y+int(y*float64(at.Dy()-1)))
+}
+
+func (s *xstage) button(down bool) error {
+	return s.fake(map[bool]byte{true: xproto.ButtonPress, false: xproto.ButtonRelease}[down], 1, 0, 0)
+}
+
+func (s *xstage) fake(kind, detail byte, x, y int) error {
+	if err := xtest.Init(s.x); err != nil {
+		return errors.New("the hidden screen cannot press keys: " + err.Error())
+	}
+	return xtest.FakeInputChecked(s.x, kind, detail, xproto.TimeCurrentTime, s.root, int16(x), int16(y), 0).Check()
 }
 
 func (s *xstage) grab(x, y, w, h int) *image.RGBA {

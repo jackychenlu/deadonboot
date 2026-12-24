@@ -24,6 +24,7 @@ var say = map[string]map[Lang]words{
 	"black-screen":      {English: {"The screen is black", ""}, Chinese: {"畫面是黑的", ""}},
 	"flat-screen":       {English: {"The screen shows a single colour", ""}, Chinese: {"畫面只有一種顏色", ""}},
 	"error-dialog":      {English: {"The game showed an error window", ""}, Chinese: {"遊戲跳出錯誤視窗", ""}},
+	"after-play":        {English: {"It started well. This came after the steps that were played", ""}, Chinese: {"啟動時正常，這是照著操作之後才發生的", ""}},
 	"not-responding":    {English: {"The game stopped responding", ""}, Chinese: {"遊戲沒有回應", ""}},
 
 	// the build is wrong
@@ -71,6 +72,9 @@ var say = map[string]map[Lang]words{
 	"killed": {
 		English: {"Something else ended the game", "Usually the system does this when memory runs out."},
 		Chinese: {"遊戲被外力結束", "通常是記憶體不足時系統做的。"}},
+	"could-not-play": {
+		English: {"It starts, but the steps could not be played here", "On Windows, leave the computer alone while it is checked."},
+		Chinese: {"遊戲開得起來，但沒辦法在這裡照著操作", "在 Windows 上檢查時，請先不要動電腦。"}},
 	"no-capture": {
 		English: {"Pictures of the screen do not work here", "A test picture came back wrong. On Windows the desktop may be locked or absent."},
 		Chinese: {"這裡截不到畫面", "測試圖案讀回來是錯的。Windows 上可能是桌面鎖住或沒有桌面。"}},
@@ -94,6 +98,9 @@ var say = map[string]map[Lang]words{
 	"still-picture": {
 		English: {"The picture never moved", "Fine for a still menu. If something should move, the game may be stuck."},
 		Chinese: {"畫面從頭到尾沒動", "如果是靜止的選單就沒問題；應該要動的話，遊戲可能卡住了。"}},
+	"no-reaction": {
+		English: {"Nothing on the screen changed after these steps", "The game may expect another key or place, may still have been busy, or does not react."},
+		Chinese: {"照著操作之後，畫面完全沒變", "可能是按錯鍵或位置、遊戲還在忙，或是遊戲真的沒反應。"}},
 	"software-drawing": {
 		English: {"Drawn without a graphics card", "Speed and effects on a player's computer can differ."},
 		Chinese: {"沒有用顯示卡繪圖", "玩家電腦上的速度和特效可能不同。"}},
@@ -134,6 +141,8 @@ var labels = map[string]map[Lang]string{
 	"web":      {English: "Web", Chinese: "網頁"},
 	"linux":    {English: "Linux", Chinese: "Linux"},
 	"windows":  {English: "Windows", Chinese: "Windows"},
+	"played":   {English: "played", Chinese: "操作："},
+	"after":    {English: "after", Chinese: "在這之後："},
 	"seconds":  {English: "s", Chinese: "秒"},
 }
 
