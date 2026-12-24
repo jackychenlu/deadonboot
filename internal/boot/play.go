@@ -27,7 +27,7 @@ type Played struct {
 }
 
 const (
-	tap = 100 * time.Millisecond // long enough for a game that draws 10 pictures a second
+	tap = 250 * time.Millisecond // long enough for a game that looks at the keyboard only 4 times a second, as some do without a graphics card
 	gap = 500 * time.Millisecond // between two steps
 )
 

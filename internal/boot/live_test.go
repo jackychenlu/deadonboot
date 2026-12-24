@@ -169,7 +169,7 @@ func TestPlay(t *testing.T) {
 				_, after, _ := strings.Cut(r.Run.Log, "walked ")
 				var n int
 				fmt.Sscan(after, &n)
-				if n < 60 { // a tap gives about 12
+				if n < 80 { // a tap gives about 30
 					t.Errorf("the key was held for %d steps only", n)
 				}
 			}
