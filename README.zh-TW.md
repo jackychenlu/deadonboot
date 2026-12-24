@@ -145,7 +145,7 @@ deadonboot --lang zh-TW --out report ./build
 
 ## 試過什麼
 
-這是第一版。下表都是 2026 年 12 月 23 日由自動測試跑出來的，還沒有真人用自己的遊戲或其他方式試過。
+這是第一版。下表都是 2026 年 12 月 23 日和 24 日由自動測試跑出來的，還沒有真人用自己的遊戲或其他方式試過。
 
 | | |
 |---|---|
@@ -153,6 +153,7 @@ deadonboot --lang zh-TW --out report ./build
 | 用 Wine 跑 Windows 版 | 用測試遊戲在 Wine 9 上跑過。Godot 4.8 在這版 Wine 還沒畫圖就當掉，工具回答「無法判斷」，這是對的 |
 | 在 Windows 上跑 Windows 版 | 用測試遊戲在 GitHub 的 Windows Server 2025 上跑過。那裡沒有顯示卡，OpenGL 只有 1.1，所以黑畫面會回答「無法判斷」，加上 `--control` 才有明確答案 |
 | 網頁版 | 用小測試頁面在 GitHub 的 Linux 和 Windows 上、以真的 Chrome 跑過，包括 WebGL 2。還沒試過 Godot 或 Unity 匯出的網頁 |
+| `--play` | 用測試遊戲在 Linux、Wine 和 Windows Server 2025 上跑過，用測試頁面在 Chrome 跑過，也在 Linux 上用 LÖVE 11.5 和 Godot 4.8 跑過，按鍵和點擊都有收到；按住不放只用測試遊戲試過。沒試過用 Raw Input 或 DirectInput 讀鍵盤的遊戲，也沒試過有人正在用的桌面 |
 | Unity、Unreal、GLFW、SDL | 沒有啟動過，只用範例訊息確認認得出它們的錯誤 |
 | 有顯示卡的電腦、一般家用版 Windows、macOS、ARM | 沒試過 |
 | 報告頁的外觀 | 在 Chrome 打得開，還沒有人看過 |
