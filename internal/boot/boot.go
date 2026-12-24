@@ -18,6 +18,7 @@ type Options struct {
 	Watch   time.Duration // how long to watch after that
 	Strict  bool          // warnings fail the build too
 	Control string        // a build that is known to work
+	Steps   []Step        // what to press once the game has started
 	Say     func(string)  // progress lines
 }
 
@@ -39,6 +40,8 @@ type Shot struct {
 	Moved bool   // it differs from the look before
 	W, H  int    // size of the game's picture
 	Color string // the main colour, when blank
+	After string // the step that was played last
+	pin   bool   // worth showing
 }
 
 // Run is what was seen while the game was open.
@@ -58,6 +61,11 @@ type Run struct {
 	Requests []BadRequest
 	Errors   []string // uncaught script errors on a web page
 	Took     time.Duration
+
+	Played    []Played      // the steps that were carried out
+	PlayEnd   time.Duration // when the last one was over
+	PlayError string        // why a step could not be carried out
+	LogBefore string        // what the game had printed before the first step
 }
 
 // BadRequest is a file that a web game asked for and did not get.
@@ -100,7 +108,7 @@ func Check(ctx context.Context, path string, o Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if o.Control != "" && r.Verdict != Boots {
+	if o.Control != "" && r.Verdict != Boots && r.Run.PlayError == "" {
 		o.Say("control")
 		c, err := checkOne(ctx, o.Control, o)
 		if err != nil {
@@ -142,7 +150,7 @@ func checkOne(ctx context.Context, path string, o Options) (*Result, error) {
 
 	// The usual reason for "cannot tell" is a missing graphics driver. Some
 	// engines can be told to need less of it.
-	if fallback := t.fallbackArgs(); fallback != nil && r.Verdict == CannotTell {
+	if fallback := t.fallbackArgs(); fallback != nil && r.Verdict == CannotTell && r.Run.PlayError == "" {
 		o.Say("fallback")
 		again := o
 		again.Args = append(append([]string{}, fallback...), o.Args...)

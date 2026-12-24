@@ -19,6 +19,12 @@ var (
 	grey  = color.RGBA{128, 128, 128, 255}
 )
 
+// What the player does. Each system's pump fills these in.
+var (
+	enterDown, rightDown, clicked bool
+	clickX, clickY                int
+)
+
 func main() {
 	here, _ := os.Executable()
 	here = filepath.Dir(here)
@@ -70,6 +76,12 @@ func main() {
 	const w, h = 640, 400
 	open(w, h)
 	start := time.Now()
+	menu, faultAfter := false, ""
+	if after, ok := strings.CutPrefix(mode, "start"); ok {
+		menu, faultAfter = true, strings.TrimPrefix(after, "-")
+		mode = "still"
+	}
+	walked := 0
 	for i := 0; ; i++ {
 		t := time.Since(start)
 		switch {
@@ -83,12 +95,31 @@ func main() {
 		default:
 			fill(0, 0, w, h, night)
 			x := 40 + i*3%(w-120)
-			if mode == "still" {
-				x = 40
+			if mode == "still" || mode == "walk" {
+				x = 40 + walked%(w-120)
 			}
 			fill(x, 160, 60, 60, pink)
+			if menu {
+				fill(270, 280, 100, 40, grey) // the start button
+			}
 		}
 		pump()
+		if rightDown {
+			walked += 2
+		} else if walked > 0 && mode == "walk" {
+			fmt.Println("walked", walked)
+			mode = "ok"
+		}
+		onButton := clicked && clickX >= 270 && clickX < 370 && clickY >= 280 && clickY < 320
+		clicked = false
+		if menu && (enterDown || onButton) {
+			menu, start = false, time.Now()
+			if mode = faultAfter; mode == "" {
+				mode = "ok"
+			}
+			fmt.Println("the candy opens")
+			continue
+		}
 		if t > time.Second {
 			switch mode {
 			case "crash":

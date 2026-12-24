@@ -27,7 +27,10 @@ Options:
   --out DIR        where the report goes (default: deadonboot-report)
   --control BUILD  a build that is known to work. When yours fails, this one is
                    started too, to see whether the computer is the reason
-  --watch 10s      how long to watch once there is a picture
+  --play STEPS     what to press once the game has started, for example
+                   "enter, wait 2s, click 50% 70%, hold right 2s"
+  --watch 10s      how long to watch once there is a picture, and once more
+                   after the last step
   --wait 45s       how long a picture may take to appear
   --strict         warnings fail the build too
   --json           print the result as JSON
@@ -51,6 +54,7 @@ func run(args []string, out, errs io.Writer) int {
 	f.SetOutput(io.Discard)
 	dir := f.String("out", "deadonboot-report", "")
 	control := f.String("control", "", "")
+	play := f.String("play", "", "")
 	watch := f.Duration("watch", 10*time.Second, "")
 	wait := f.Duration("wait", 45*time.Second, "")
 	strict := f.Bool("strict", false, "")
@@ -89,9 +93,19 @@ func run(args []string, out, errs io.Writer) int {
 		return fail(2, "--watch and --wait are at least 1s")
 	}
 
+	var steps []boot.Step
+	played := false
+	f.Visit(func(o *flag.Flag) { played = played || o.Name == "play" })
+	if played {
+		var err error
+		if steps, err = boot.ParseSteps(*play); err != nil {
+			return fail(2, "%v", err)
+		}
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	r, err := boot.Check(ctx, builds[0], boot.Options{Args: gameArgs, Watch: *watch, Wait: *wait, Strict: *strict, Control: *control,
+	r, err := boot.Check(ctx, builds[0], boot.Options{Args: gameArgs, Watch: *watch, Wait: *wait, Strict: *strict, Control: *control, Steps: steps,
 		Say: func(s string) { fmt.Fprintln(errs, progress[s][l]) }})
 	var machine *boot.MachineError
 	switch {
@@ -120,6 +134,7 @@ func run(args []string, out, errs io.Writer) int {
 var progress = map[string]map[report.Lang]string{
 	"start":    {report.English: "Starting the game…", report.Chinese: "啟動遊戲…"},
 	"window":   {report.English: "It opened. Watching…", report.Chinese: "打開了，觀察中…"},
+	"play":     {report.English: "It started. Playing the steps…", report.Chinese: "啟動成功，照著操作…"},
 	"fallback": {report.English: "Trying once more with simpler graphics…", report.Chinese: "改用比較簡單的繪圖方式再試一次…"},
 	"control":  {report.English: "Starting the build that is known to work…", report.Chinese: "啟動確定能跑的版本來對照…"},
 }

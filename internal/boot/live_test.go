@@ -3,10 +3,12 @@ package boot
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -114,6 +116,67 @@ func TestDesktop(t *testing.T) {
 	}
 }
 
+func steps(t *testing.T, list string) []Step {
+	t.Helper()
+	s, err := ParseSteps(list)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// The game waits at its menu until someone presses Enter or the button.
+func TestPlay(t *testing.T) {
+	need(t, runtime.GOOS == "windows" || runtime.GOOS == "linux" && found("Xvfb"), "Windows, or Linux with Xvfb")
+	for _, c := range []struct {
+		fault, play string
+		want        Verdict
+		code        string
+		log         string
+		vague       bool
+	}{
+		{"start", "enter", Boots, "", "the candy opens", false},
+		{"start", "click 50% 75%", Boots, "", "the candy opens", false},
+		{"start", "click 5% 5%", Boots, "no-reaction", "", false},
+		{"start", "x", Boots, "no-reaction", "", false},
+		{"walk", "hold right 1s, wait 1s", Boots, "", "walked", false},
+		{"start-crash", "enter", Broken, "after-play", "the candy opens", false},
+		{"start-black", "click 50% 75%", Broken, "after-play", "the candy opens", true},
+		{"start-quit", "wait 1s, enter", Broken, "after-play", "the candy opens", true},
+		{"black", "enter", Broken, "black-screen", "", true},
+	} {
+		t.Run(c.fault+" "+c.play, func(t *testing.T) {
+			if runtime.GOOS == "linux" {
+				t.Parallel()
+			}
+			o := quick
+			o.Steps = steps(t, c.play)
+			r := check(t, gumdrop(t, runtime.GOOS, c.fault), o)
+			if c.vague && (r.Machine.NoGL || r.Machine.NoD3D) {
+				c.want = CannotTell
+			}
+			expect(t, r, c.want, c.code)
+			if !strings.Contains(r.Run.Log, c.log) {
+				t.Errorf("the steps did not arrive: %q", r.Run.Log)
+			}
+			if c.code != "no-reaction" && has(r.Findings, "no-reaction") {
+				t.Error("says that nothing changed")
+			}
+			if played := len(r.Run.Played) > 0; played != (c.fault != "black") {
+				t.Errorf("played %v", r.Run.Played)
+			}
+			if c.fault == "walk" {
+				_, after, _ := strings.Cut(r.Run.Log, "walked ")
+				var n int
+				fmt.Sscan(after, &n)
+				if n < 60 { // a tap gives about 12
+					t.Errorf("the key was held for %d steps only", n)
+				}
+			}
+		})
+	}
+}
+
 func TestDesktopSystemOnly(t *testing.T) {
 	need(t, runtime.GOOS == "windows" || runtime.GOOS == "linux" && found("Xvfb"), "Windows, or Linux with Xvfb")
 	if runtime.GOOS == "windows" {
@@ -173,6 +236,26 @@ func TestMissingLibrary(t *testing.T) {
 	expect(t, check(t, dir, quick), Broken, "missing-library")
 }
 
+// started checks a game of a real engine. One that waits at its menu is
+// started with a key, and then once more with a click.
+func started(t *testing.T, o *Options, mode string, run func() *Result, want Verdict, code string) {
+	t.Helper()
+	plays := []string{""}
+	if strings.HasPrefix(mode, "start") {
+		plays = []string{"enter", "click 50% 75%"}
+	}
+	for _, p := range plays {
+		if p != "" {
+			o.Steps = steps(t, p)
+		}
+		r := run()
+		expect(t, r, want, code)
+		if p != "" && (has(r.Findings, "no-reaction") || !strings.Contains(r.Run.Log, "the candy opens") && r.Verdict == Boots) {
+			t.Errorf("%s did not arrive: %v\n%s", p, r.Findings, r.Run.Log)
+		}
+	}
+}
+
 func TestLove(t *testing.T) {
 	need(t, found("love") && found("Xvfb") && runtime.GOOS == "linux", "LÖVE and Xvfb")
 	love, _ := exec.LookPath("love")
@@ -180,13 +263,15 @@ func TestLove(t *testing.T) {
 	for mode, c := range map[string]struct {
 		want Verdict
 		code string
-	}{"ok": {Boots, ""}, "black": {Broken, "black-screen"}, "missing-file": {Broken, "missing-file"}, "script-error": {Broken, "stuck-after-error"}} {
+	}{"ok": {Boots, ""}, "black": {Broken, "black-screen"}, "missing-file": {Broken, "missing-file"}, "script-error": {Broken, "stuck-after-error"},
+		"start": {Boots, ""}, "start-black": {Broken, "after-play"}, "start-crash": {Broken, "after-play"}} {
 		t.Run(mode, func(t *testing.T) {
 			t.Parallel()
 			sh := filepath.Join(t.TempDir(), "gumdrop.sh")
 			put(t, sh, "#!/bin/sh\nexec '"+love+"' '"+source+"' "+mode+"\n")
 			os.Chmod(sh, 0o755)
-			expect(t, check(t, sh, quick), c.want, c.code)
+			o := quick
+			started(t, &o, mode, func() *Result { return check(t, sh, o) }, c.want, c.code)
 		})
 	}
 }
@@ -218,15 +303,18 @@ func TestGodot(t *testing.T) {
 	for mode, c := range map[string]struct {
 		want Verdict
 		code string
-	}{"ok": {Boots, ""}, "black": {Broken, "black-screen"}, "missing-file": {Broken, "missing-file"}, "script-error": {Boots, "script-error"}, "crash": {Broken, "crash"}} {
+	}{"ok": {Boots, ""}, "black": {Broken, "black-screen"}, "missing-file": {Broken, "missing-file"}, "script-error": {Boots, "script-error"}, "crash": {Broken, "crash"},
+		"start": {Boots, ""}, "start-black": {Broken, "after-play"}, "start-crash": {Broken, "after-play"}} {
 		t.Run(mode, func(t *testing.T) {
 			o := quick
 			o.Args = []string{"--", mode}
-			r := check(t, build, o)
-			if r.Target.Engine != "Godot" {
-				t.Errorf("engine %q", r.Target.Engine)
-			}
-			expect(t, r, c.want, c.code)
+			started(t, &o, mode, func() *Result {
+				r := check(t, build, o)
+				if r.Target.Engine != "Godot" {
+					t.Errorf("engine %q", r.Target.Engine)
+				}
+				return r
+			}, c.want, c.code)
 		})
 	}
 }
@@ -236,10 +324,12 @@ func TestWine(t *testing.T) {
 	for fault, c := range map[string]struct {
 		want Verdict
 		code string
-	}{"ok": {Boots, "used-wine"}, "black": {CannotTell, "only-wine"}, "missing-file": {Broken, "missing-file"}} {
+	}{"ok": {Boots, "used-wine"}, "black": {CannotTell, "only-wine"}, "missing-file": {Broken, "missing-file"},
+		"start": {Boots, "used-wine"}, "start-crash": {Broken, "after-play"}} {
 		t.Run(fault, func(t *testing.T) {
 			t.Parallel()
-			expect(t, check(t, gumdrop(t, "windows", fault), quick), c.want, c.code)
+			o := quick
+			started(t, &o, fault, func() *Result { return check(t, gumdrop(t, "windows", fault), o) }, c.want, c.code)
 		})
 	}
 }
@@ -271,6 +361,7 @@ func TestWeb(t *testing.T) {
 		"ok": {Boots, "", false}, "alert": {Boots, "", false}, "webgl": {Boots, "", true},
 		"black": {Broken, "black-screen", false}, "missing-file": {Broken, "missing-file", false},
 		"wrong-capitals": {Broken, "wrong-capitals", false}, "script-error": {Broken, "stuck-after-error", false},
+		"start": {Boots, "", false}, "start-error": {Broken, "after-play", false},
 		"other-site": {Boots, "external-request", false}, "busy": {Broken, "not-responding", true},
 	} {
 		t.Run(fault, func(t *testing.T) {
@@ -281,7 +372,21 @@ func TestWeb(t *testing.T) {
 			if fault == "busy" {
 				o = Options{Watch: 30 * time.Second, Wait: 45 * time.Second}
 			}
+			if strings.HasPrefix(fault, "start") {
+				o.Steps = steps(t, "x, click 50% 75%")
+			}
 			r := check(t, "../../testdata/web/"+fault, o)
+			if fault == "start" {
+				if has(r.Findings, "no-reaction") {
+					t.Error("the click did not arrive")
+				}
+				o.Steps = steps(t, "enter")
+				if r := check(t, "../../testdata/web/"+fault, o); has(r.Findings, "no-reaction") {
+					t.Error("the key did not arrive")
+				}
+				o.Steps = steps(t, "x, click 5% 5%")
+				expect(t, check(t, "../../testdata/web/"+fault, o), Boots, "no-reaction")
+			}
 			if !r.Machine.Capture {
 				t.Error("the test picture did not come back")
 			}

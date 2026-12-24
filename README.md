@@ -34,6 +34,19 @@ There is nothing to script and nothing to add to your game. Point it at a folder
 | **Someone's own folder** | A path such as `C:\Users\…\hero.png` |
 | **Stuck** | No window, a window that stops answering, or an error after which nothing moves |
 
+It can also press start for you, and tell you whether the game still works after that:
+
+```
+$ deadonboot --play "enter, wait 2s, click 50% 70%" ./build/linux
+
+✗ The build is broken.
+
+What happened
+  The screen is black
+  It started well. This came after the steps that were played
+      enter, wait 2s, click 50% 70%
+```
+
 You get `report.html` with pictures, the reason and the game's own output, plus `report.json`, `log.txt` and the pictures as files.
 
 ## Broken game, or weak computer?
@@ -85,13 +98,27 @@ deadonboot --lang zh-TW --out report ./build
 
 | Option | What it does |
 |---|---|
+| `--play STEPS` | What to press once the game has started. See below |
 | `--control BUILD` | A build that is known to work, started when yours fails |
-| `--watch 10s` | How long to watch once there is a picture |
+| `--watch 10s` | How long to watch once there is a picture, and once more after the last step |
 | `--wait 45s` | How long a picture may take to appear |
 | `--strict` | Warnings fail the build too |
 | `--json` | Print the result as JSON |
 | `--out DIR` | Where the report goes |
 | `--lang en`, `--lang zh-TW` | Language of the report |
+
+### Press start
+
+Many builds show their menu and break one step later. `--play` takes a list of steps with commas between them:
+
+| Step | What it does |
+|---|---|
+| `enter`, `space`, `a`, `f1` | Presses a key: letters, digits, `f1` to `f12`, arrows (`up`, `down`, `left`, `right`), `esc`, `tab`, `shift`, `ctrl`, `alt`, `backspace`, `delete`, `home`, `end`, `pageup`, `pagedown` |
+| `hold right 2s` | Keeps a key down |
+| `click`, `click 50% 70%` | Clicks in the middle, or at a place measured from the left and the top of the picture |
+| `wait 3s` | Waits. Without it, half a second passes between two steps |
+
+The steps begin once the game has passed the normal check. The report has a picture of what each step led to. If nothing on a still screen changes, it says so. A game that closes after the steps counts as broken, so leave out the ones that quit it.
 
 In GitHub Actions:
 
@@ -107,10 +134,10 @@ In GitHub Actions:
 ## Good to know
 
 - **It runs the game.** Only check builds that you trust. On Linux the game gets a hidden screen and an empty home folder, but it is not locked in.
-- **It does not play.** It never presses a key or clicks. A game that breaks in level 2 still boots.
+- **It does not play by itself.** With `--play` it does the steps you wrote, blindly and at fixed times. It has no gamepad and no touch. A game that breaks in level 2 still boots.
 - **A picture is not proof that it looks right.** Any picture with more than one colour counts, pink missing textures included.
 - **On Linux it always draws without a graphics card**, because the hidden screen has none.
-- **On Windows the game's window comes to the front** while it is checked. Leave the computer alone for those seconds.
+- **On Windows the game's window comes to the front** while it is checked. Leave the computer alone for those seconds. `--play` uses the real mouse and keyboard there, and stops if another window is in front.
 - **On Windows some engines ignore the empty settings folder** and use the real one.
 - **A frozen window is noticed on Windows and on the web.** On Linux it shows only as a picture that never moves.
 - **Web games are served from this computer**, with the right headers. Whether your host sends them is a job for [stuckat90](https://github.com/jackychenlu/stuckat90).

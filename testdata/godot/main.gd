@@ -20,7 +20,21 @@ func _ready() -> void:
 		"crash":
 			OS.crash("out of sugar")
 
+# "start-black" and the like wait at a still menu for Enter or a click.
+func _input(event: InputEvent) -> void:
+	if not mode.begins_with("start") or not event.is_pressed():
+		return
+	if event is InputEventMouseButton or event is InputEventKey and event.keycode == KEY_ENTER:
+		mode = mode.trim_prefix("start").trim_prefix("-")
+		print("the candy opens")
+		if mode == "crash":
+			OS.crash("out of sugar")
+		if mode == "black":
+			RenderingServer.set_default_clear_color(Color.BLACK)
+
 func _process(delta: float) -> void:
+	if mode.begins_with("start"):
+		return
 	t += delta
 	queue_redraw()
 

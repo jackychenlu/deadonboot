@@ -23,6 +23,8 @@ func TestUsage(t *testing.T) {
 		{[]string{"a", "b"}, 2, "name one build"},
 		{[]string{"--lang", "fr", "a"}, 2, "--lang"},
 		{[]string{"--watch", "0s", "a"}, 2, "at least 1s"},
+		{[]string{"--play", "entr", "a"}, 2, "no key called entr"},
+		{[]string{"--play", "", "a"}, 2, "--play is empty"},
 		{[]string{"no-such-folder"}, 2, "cannot open the build"},
 	} {
 		var out, errs bytes.Buffer

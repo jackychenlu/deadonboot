@@ -33,7 +33,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 48px 0 32px }
 {{range .Items}}<div class="item"><strong>{{.Title}}</strong>{{if .Help}}<p>{{.Help}}</p>{{end}}{{range .Detail}}<code>{{.}}</code>{{end}}</div>
 {{end}}{{end}}
 <h2>{{.L.pictures}}</h2>
-{{if .R.Shots}}<div class="shots">{{range .R.Shots}}<figure><img src="{{.Src}}" alt="{{.At}} {{.Blank}}"><figcaption>{{.At}}{{if .Blank}}, {{.Blank}}{{end}}</figcaption></figure>{{end}}</div>{{else}}<p>{{.L.noshot}}</p>{{end}}
+{{if .R.Shots}}<div class="shots">{{range .R.Shots}}<figure><img src="{{.Src}}" alt="{{.At}} {{.Blank}}"><figcaption>{{.At}}{{if .Blank}}, {{.Blank}}{{end}}{{if .After}}<br>{{.After}}{{end}}</figcaption></figure>{{end}}</div>{{else}}<p>{{.L.noshot}}</p>{{end}}
 <h2>{{.L.log}}</h2>
 {{if .R.Log}}<pre>{{.R.Log}}</pre>{{else}}<p>{{.L.nolog}}</p>{{end}}
 {{end}}

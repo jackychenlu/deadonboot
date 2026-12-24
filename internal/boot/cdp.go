@@ -34,6 +34,11 @@ type message struct {
 	} `json:"error,omitempty"`
 }
 
+// refusal is Chrome's answer that it will not do what was asked.
+type refusal struct{ method, why string }
+
+func (r *refusal) Error() string { return r.method + ": " + r.why }
+
 func dial(ctx context.Context, endpoint string) (*conn, error) {
 	ws, _, err := websocket.Dial(ctx, endpoint, nil)
 	if err != nil {
@@ -102,7 +107,7 @@ func (c *conn) call(ctx context.Context, session, method string, params, out any
 	select {
 	case msg := <-ch:
 		if msg.Error != nil {
-			return fmt.Errorf("%s: %s", method, msg.Error.Message)
+			return &refusal{method, msg.Error.Message}
 		}
 		if out != nil {
 			return json.Unmarshal(msg.Result, out)

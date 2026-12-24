@@ -6,6 +6,7 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"time"
 )
 
 // Verdict is the answer.
@@ -102,9 +103,20 @@ func Judge(t *Target, m Machine, r Run, static []Finding, strict bool) (Verdict,
 		add(f)
 	}
 
-	if len(symptoms) == 0 && notMoving(r, max(0, min(len(r.Shots)/2, len(r.Shots)-3))) && has(causes, "script-error") {
+	from := r.sincePlay()
+	n := len(r.Shots) - from
+	startWasFine := true
+	if len(symptoms) == 0 && notMoving(r, from+max(0, min(n/2, n-3))) && has(causes, "script-error") {
 		// Many engines paint the error, or leave the loading bar where it was.
 		symptoms = append(symptoms, Finding{"stuck-after-error", Symptom, nil})
+		startWasFine = !strings.Contains(r.LogBefore, "[uncaught]") && !has(readLog(t, r.LogBefore), "script-error")
+	}
+	if len(r.Played) > 0 && len(symptoms) > 0 && startWasFine {
+		var steps []string
+		for _, s := range r.Played {
+			steps = append(steps, s.Text)
+		}
+		symptoms = append(symptoms, Finding{"after-play", Symptom, []string{strings.Join(steps, ", ")}})
 	}
 	if len(symptoms) == 0 {
 		// It runs. Trouble in the log is then a warning, except a file that
@@ -121,9 +133,15 @@ func Judge(t *Target, m Machine, r Run, static []Finding, strict bool) (Verdict,
 			}
 			out = append(out, f)
 		}
+		if hits := r.ignored(); len(hits) > 0 {
+			out = append(out, Finding{"no-reaction", Warn, hits})
+		}
 		out = append(out, notes(m, r)...)
 		if hasBlame(out, Game) || strict && hasBlame(out, Warn) {
 			return Broken, out
+		}
+		if r.PlayError != "" {
+			return CannotTell, append(out, Finding{"could-not-play", This, []string{r.PlayError}})
 		}
 		return Boots, out
 	}
@@ -207,7 +225,8 @@ func symptomsOf(r Run) (symptoms, causes []Finding) {
 			see("not-responding")
 		}
 		if n := len(r.Shots); n > 0 {
-			tail := r.Shots[n-min(n, max(3, n/3)):]
+			late := n - r.sincePlay()
+			tail := r.Shots[n-min(n, max(3, late/3)):]
 			blank := true
 			for _, s := range tail {
 				blank = blank && s.Blank
@@ -280,12 +299,56 @@ func notMoving(r Run, from int) bool {
 	if !r.Window || r.Exited || len(r.Shots)-from < 3 || r.Shots[len(r.Shots)-1].Blank {
 		return false
 	}
-	for _, s := range r.Shots[from:] {
+	return still(r.Shots[from:])
+}
+
+func still(shots []Shot) bool {
+	for _, s := range shots {
 		if s.Moved {
 			return false
 		}
 	}
 	return true
+}
+
+// ignored lists the keys and clicks when none of them changed the picture. A
+// picture that was already moving could hide a reaction, so then it says nothing.
+func (r *Run) ignored() (hits []string) {
+	k := r.beforePlay()
+	if r.PlayEnd == 0 || r.PlayError != "" || r.Exited || k < 3 || len(r.Shots)-k < 3 || !still(r.Shots[max(0, k-5):]) {
+		return nil
+	}
+	for _, s := range r.Played {
+		if !strings.HasPrefix(strings.ToLower(s.Text), "wait") {
+			hits = append(hits, s.Text)
+		}
+	}
+	return hits
+}
+
+// beforePlay is the number of looks from before the first step, and sincePlay
+// the number up to the end of the last one.
+func (r *Run) beforePlay() int {
+	if len(r.Played) == 0 {
+		return len(r.Shots)
+	}
+	return r.looksUntil(r.Played[0].At)
+}
+
+func (r *Run) sincePlay() int {
+	if r.PlayEnd == 0 {
+		return 0
+	}
+	return r.looksUntil(r.PlayEnd)
+}
+
+func (r *Run) looksUntil(t time.Duration) int {
+	for i, s := range r.Shots {
+		if s.At >= t {
+			return i
+		}
+	}
+	return len(r.Shots)
 }
 
 func notes(m Machine, r Run) (out []Finding) {
@@ -295,7 +358,7 @@ func notes(m Machine, r Run) (out []Finding) {
 	if m.Software {
 		out = append(out, Finding{"software-drawing", Note, []string{m.Graphics}})
 	}
-	if notMoving(r, 0) {
+	if notMoving(r, 0) && len(r.ignored()) == 0 {
 		out = append(out, Finding{"still-picture", Note, nil})
 	}
 	return
@@ -304,6 +367,9 @@ func notes(m Machine, r Run) (out []Finding) {
 // applyControl compares with a build that is known to work.
 func (r *Result) applyControl() {
 	c := r.Control
+	if c.Run.PlayError != "" {
+		return // the comparison was not made
+	}
 	if c.Verdict == Boots {
 		r.Findings = append(r.Findings, Finding{"control-boots", Note, []string{c.Target.Name}})
 		r.Verdict = Broken

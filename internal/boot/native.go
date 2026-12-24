@@ -29,6 +29,7 @@ type stage interface {
 	command(t *Target, args []string) *exec.Cmd
 	started(cmd *exec.Cmd)
 	look() view
+	hand
 	// alive says whether processes that the game started are still there.
 	alive() bool
 	stop()
@@ -86,6 +87,8 @@ func runNative(ctx context.Context, t *Target, home string, o Options) (Machine,
 		}
 	}()
 
+	var player *player
+	defer func() { player.stop() }()
 	var hungSince time.Duration
 	var before *image.RGBA
 	clock := time.NewTicker(tick)
@@ -105,6 +108,7 @@ watch:
 		}
 		v := st.look()
 		now := time.Since(began)
+		player.update(&r)
 		if ended && v.img == nil && (cmd.ProcessState.ExitCode() != 0 || !st.alive()) {
 			r.Exited, r.ExitAt = true, now
 			r.ExitCode, r.Signal = exitOf(cmd.ProcessState)
@@ -117,7 +121,7 @@ watch:
 				o.Say("window")
 			}
 			s := look(v.img, before)
-			s.At = now
+			s.At, s.After = now, r.lastStep()
 			before = v.img
 			r.Shots = append(r.Shots, s)
 			if len(r.Shots)%(8*keepShots) == 0 {
@@ -135,14 +139,23 @@ watch:
 		if r.Window {
 			limit = r.WindowAt + o.Watch
 			// A black or busy window may still be loading.
-			if n := len(r.Shots); r.Shots[n-1].Blank || hungSince != 0 {
+			busy := r.Shots[len(r.Shots)-1].Blank || hungSince != 0
+			if busy {
 				limit = max(limit, o.Wait)
 			}
+			limit = player.limit(limit, o, &r, busy)
 		}
 		if now >= limit {
-			break
+			if player != nil || !r.ready(o) {
+				break
+			}
+			o.Say("play")
+			r.LogBefore = readSome(logPath)
+			player = startPlaying(ctx, st, o.Steps, began)
 		}
 	}
+	player.stop()
+	player.update(&r)
 	r.Took = time.Since(began)
 	thin(r.Shots, keepShots)
 	st.stop()

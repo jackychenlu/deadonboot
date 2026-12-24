@@ -68,6 +68,13 @@ func facts(l Lang, r *boot.Result) string {
 	if r.Run.Took > 0 {
 		parts = append(parts, label(l, "watched")+" "+secs(l, r.Run.Took))
 	}
+	if len(r.Run.Played) > 0 {
+		var steps []string
+		for _, s := range r.Run.Played {
+			steps = append(steps, s.Text)
+		}
+		parts = append(parts, label(l, "played")+" "+strings.Join(steps, ", "))
+	}
 	return strings.Join(parts, " · ")
 }
 
@@ -109,6 +116,12 @@ type jsonShot struct {
 	At    float64 `json:"at"`
 	File  string  `json:"file"`
 	Blank bool    `json:"blank"`
+	After string  `json:"after,omitempty"`
+}
+
+type jsonStep struct {
+	Step string  `json:"step"`
+	At   float64 `json:"at"`
 }
 
 type jsonReport struct {
@@ -126,6 +139,7 @@ type jsonReport struct {
 	WindowAt *float64    `json:"windowAt,omitempty"`
 	ExitCode *int        `json:"exitCode,omitempty"`
 	Signal   string      `json:"signal,omitempty"`
+	Played   []jsonStep  `json:"played,omitempty"`
 	Shots    []jsonShot  `json:"shots"`
 	Control  *jsonReport `json:"control,omitempty"`
 }
@@ -141,6 +155,9 @@ func toJSON(r *boot.Result, files []jsonShot) *jsonReport {
 	}
 	j.Machine.System, j.Machine.Graphics = r.Machine.System, r.Machine.Graphics
 	j.Machine.Software, j.Machine.Wine = r.Machine.Software, r.Machine.Wine
+	for _, s := range r.Run.Played {
+		j.Played = append(j.Played, jsonStep{s.Text, float64(s.At.Milliseconds()) / 1000})
+	}
 	if r.Run.Window {
 		s := r.Run.WindowAt.Seconds()
 		j.WindowAt = &s
@@ -181,6 +198,7 @@ type pageShot struct {
 	Src   template.URL
 	At    string
 	Blank string
+	After string
 }
 
 type pageRun struct {
@@ -252,7 +270,7 @@ func writeRun(dir, prefix string, l Lang, r *boot.Result) (files []jsonShot, p p
 		if err := os.WriteFile(filepath.Join(dir, name), full, 0o644); err != nil {
 			return nil, p, err
 		}
-		files = append(files, jsonShot{float64(s.At.Milliseconds()) / 1000, name, s.Blank})
+		files = append(files, jsonShot{float64(s.At.Milliseconds()) / 1000, name, s.Blank, s.After})
 		small, err := encode(shrink(s.Img, 640))
 		if err != nil {
 			return nil, p, err
@@ -260,6 +278,9 @@ func writeRun(dir, prefix string, l Lang, r *boot.Result) (files []jsonShot, p p
 		ps := pageShot{Src: template.URL("data:image/png;base64," + base64.StdEncoding.EncodeToString(small)), At: secs(l, s.At)}
 		if s.Blank {
 			ps.Blank = label(l, "blank")
+		}
+		if s.After != "" {
+			ps.After = label(l, "after") + " " + s.After
 		}
 		p.Shots = append(p.Shots, ps)
 	}

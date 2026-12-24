@@ -55,24 +55,31 @@ func differs(a, b *image.RGBA) bool {
 }
 
 // thin drops pictures that will never be shown, so that a long watch does not
-// fill the memory. The measurements stay.
+// fill the memory. The measurements stay. Pictures from between two steps are
+// thinned on their own, because they show what each step did.
 func thin(shots []Shot, keep int) {
-	var with []int
+	var plain, pinned []int
 	for i, s := range shots {
-		if s.Img != nil {
-			with = append(with, i)
+		switch {
+		case s.Img == nil:
+		case s.pin:
+			pinned = append(pinned, i)
+		default:
+			plain = append(plain, i)
 		}
 	}
-	if len(with) <= keep {
-		return
-	}
-	stay := map[int]bool{}
-	for i := range keep {
-		stay[with[i*(len(with)-1)/(keep-1)]] = true
-	}
-	for _, i := range with {
-		if !stay[i] {
-			shots[i].Img = nil
+	for _, with := range [][]int{plain, pinned} {
+		if len(with) <= keep {
+			continue
+		}
+		stay := map[int]bool{}
+		for i := range keep {
+			stay[with[i*(len(with)-1)/(keep-1)]] = true
+		}
+		for _, i := range with {
+			if !stay[i] {
+				shots[i].Img = nil
+			}
 		}
 	}
 }
