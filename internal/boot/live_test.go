@@ -139,7 +139,7 @@ func TestPlay(t *testing.T) {
 		{"start", "click 50% 75%", Boots, "", "the candy opens", false},
 		{"start", "click 5% 5%", Boots, "no-reaction", "", false},
 		{"start", "x", Boots, "no-reaction", "", false},
-		{"walk", "hold right 1s, wait 1s", Boots, "", "walked", false},
+		{"walk", "hold right 2s, wait 1s", Boots, "", "walked", false},
 		{"start-crash", "enter", Broken, "after-play", "the candy opens", false},
 		{"start-black", "click 50% 75%", Broken, "after-play", "the candy opens", true},
 		{"start-quit", "wait 1s, enter", Broken, "after-play", "the candy opens", true},
@@ -169,7 +169,7 @@ func TestPlay(t *testing.T) {
 				_, after, _ := strings.Cut(r.Run.Log, "walked ")
 				var n int
 				fmt.Sscan(after, &n)
-				if n < 60 { // a tap gives about 12
+				if n < 80 { // a tap gives about 30
 					t.Errorf("the key was held for %d steps only", n)
 				}
 			}

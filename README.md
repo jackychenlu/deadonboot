@@ -113,7 +113,7 @@ Many builds show their menu and break one step later. `--play` takes a list of s
 
 | Step | What it does |
 |---|---|
-| `enter`, `space`, `a`, `f1` | Presses a key: letters, digits, `f1` to `f12`, arrows (`up`, `down`, `left`, `right`), `esc`, `tab`, `shift`, `ctrl`, `alt`, `backspace`, `delete`, `home`, `end`, `pageup`, `pagedown` |
+| `enter`, `space`, `a`, `f1` | Presses a key for a quarter of a second: letters, digits, `f1` to `f12`, arrows (`up`, `down`, `left`, `right`), `esc`, `tab`, `shift`, `ctrl`, `alt`, `backspace`, `delete`, `home`, `end`, `pageup`, `pagedown` |
 | `hold right 2s` | Keeps a key down |
 | `click`, `click 50% 70%` | Clicks in the middle, or at a place measured from the left and the top of the picture |
 | `wait 3s` | Waits. Without it, half a second passes between two steps |

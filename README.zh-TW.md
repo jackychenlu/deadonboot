@@ -113,7 +113,7 @@ deadonboot --lang zh-TW --out report ./build
 
 | 步驟 | 作用 |
 |---|---|
-| `enter`、`space`、`a`、`f1` | 按一個鍵：英文字母、數字、`f1` 到 `f12`、方向鍵（`up`、`down`、`left`、`right`）、`esc`、`tab`、`shift`、`ctrl`、`alt`、`backspace`、`delete`、`home`、`end`、`pageup`、`pagedown` |
+| `enter`、`space`、`a`、`f1` | 按一個鍵，按下四分之一秒：英文字母、數字、`f1` 到 `f12`、方向鍵（`up`、`down`、`left`、`right`）、`esc`、`tab`、`shift`、`ctrl`、`alt`、`backspace`、`delete`、`home`、`end`、`pageup`、`pagedown` |
 | `hold right 2s` | 按住一個鍵 |
 | `click`、`click 50% 70%` | 點畫面正中央，或點離左邊和上面多遠的地方 |
 | `wait 3s` | 等一下。沒寫的話，兩步之間會隔半秒 |
