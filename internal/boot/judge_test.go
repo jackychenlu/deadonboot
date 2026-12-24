@@ -221,6 +221,8 @@ func TestJudgePlay(t *testing.T) {
 		{"closes", still, still, "", func(r *Run) { r.Exited, r.PlayEnd = true, 0 }, Broken, "after-play", "no-reaction"},
 		{"stops after an error", moving, still, script, nil, Broken, "after-play", ""},
 		{"had stopped before", still, still, script, func(r *Run) { r.LogBefore = script }, Broken, "stuck-after-error", "after-play"},
+		{"an early error, then a still level", moving, still, script + "\nlevel 1\n\n--- game.log ---\n" + script, func(r *Run) { r.LogBefore = script }, Boots, "script-error", "stuck-after-error"},
+		{"one error early and one after", moving, still, script + "\n" + script, func(r *Run) { r.LogBefore = script }, Broken, "stuck-after-error", ""},
 		{"goes on after an error", still, moving, script, nil, Boots, "script-error", "after-play"},
 		{"could not press", still, still, "", func(r *Run) { r.PlayError = "another window is in front" }, CannotTell, "could-not-play", "no-reaction"},
 		{"only waited", still, still, "", func(r *Run) { r.Played[0].Text = "wait 2s" }, Boots, "still-picture", "no-reaction"},

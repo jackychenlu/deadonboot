@@ -108,8 +108,12 @@ func Judge(t *Target, m Machine, r Run, static []Finding, strict bool) (Verdict,
 	startWasFine := true
 	if len(symptoms) == 0 && notMoving(r, from+max(0, min(n/2, n-3))) && has(causes, "script-error") {
 		// Many engines paint the error, or leave the loading bar where it was.
-		symptoms = append(symptoms, Finding{"stuck-after-error", Symptom, nil})
-		startWasFine = !strings.Contains(r.LogBefore, "[uncaught]") && !has(readLog(t, r.LogBefore), "script-error")
+		early := len(r.Played) > 0 && failedIn(t, r.LogBefore)
+		k := r.beforePlay()
+		if !early || still(r.Shots[k/2:k]) || failedIn(t, r.logSincePlay()) {
+			symptoms = append(symptoms, Finding{"stuck-after-error", Symptom, nil})
+			startWasFine = !early
+		} // else it got over that error, and what the steps led to stands still
 	}
 	if len(r.Played) > 0 && len(symptoms) > 0 && startWasFine {
 		var steps []string
@@ -178,6 +182,18 @@ func hasCertain(fs []Finding) bool {
 		}
 	}
 	return false
+}
+
+// failedIn says whether the game's own code reported an error in this output.
+func failedIn(t *Target, log string) bool {
+	return strings.Contains(log, "[uncaught]") || has(readLog(t, log), "script-error")
+}
+
+// logSincePlay is what the game printed after the first step. The log files
+// behind it repeat what came before, so they are left out.
+func (r *Run) logSincePlay() string {
+	since, _, _ := strings.Cut(strings.TrimPrefix(r.Log, r.LogBefore), "\n--- ")
+	return since
 }
 
 // symptomsOf lists the ways in which a start went wrong.
