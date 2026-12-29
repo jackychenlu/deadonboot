@@ -1,29 +1,39 @@
-# deadonboot
+<div align="center">
 
-You packaged your game. Does it start?
+<h1>deadonboot 💀</h1>
 
-deadonboot opens the build once, looks at the screen, and tells you: it boots, the build is broken, or this computer is the problem.
+<p align="center">
+  <img src="https://img.shields.io/badge/checks-Linux%20%C2%B7%20Windows%20%C2%B7%20Web%20builds-b3261e?style=for-the-badge" alt="checks: Linux · Windows · Web builds">
+  <img src="https://img.shields.io/badge/needs%20a%20graphics%20card-no-1c2620?style=for-the-badge" alt="needs a graphics card: no">
+  <img src="https://img.shields.io/badge/go-1.27.5%2B-00add8?style=for-the-badge" alt="go: 1.27.5+">
+  <img src="https://img.shields.io/badge/license-MIT-1c2620?style=for-the-badge" alt="license: MIT">
+</p>
 
-[繁體中文](README.zh-TW.md)
+<h3>English | <a href="README.zh-TW.md">繁體中文</a></h3>
 
-```
-$ deadonboot ./build/linux
+You packaged your game. <b>Does it start?</b><br>
+deadonboot opens the build once, looks at the screen, and tells you:<br>
+it boots, the build is broken, or this computer is the problem.
 
-✗ The build is broken.
-  linux
-  Godot, Linux · Linux, OpenGL 4.5, llvmpipe · window after 0.4 s · watched for 10.4 s
+<br>
 
-Wrong with the build
-  The game asks for a file that is not in the build
-      res://art/hero.png
-    Add it to the files your engine exports, or remove what asks for it.
+![A web build that is broken: a file name differs only in capital letters](docs/run.png)
 
-deadonboot-report/report.html
-```
+</div>
 
 There is nothing to script and nothing to add to your game. Point it at a folder, a `.zip`, a program or an `index.html`.
 
-## What it catches
+## Features 🎯
+
+- [x] **Finds black screens, crashes and missing files** before your players do
+- [x] **Says what to fix:** the file that is missing, the name with the wrong capitals
+- [x] **Knows when the computer is to blame**, so a server without a graphics card gives no false alarm
+- [x] **Presses start for you** and checks that the game still works after that
+- [x] **Compares with a build that you know works**
+- [x] **A report with pictures**, the reason and the game's own output
+- [x] **Exit codes** for your build server
+
+### What it catches
 
 | | |
 |---|---|
@@ -34,7 +44,7 @@ There is nothing to script and nothing to add to your game. Point it at a folder
 | **Someone's own folder** | A path such as `C:\Users\…\hero.png` |
 | **Stuck** | No window, a window that stops answering, or an error after which nothing moves |
 
-It can also press start for you, and tell you whether the game still works after that:
+With `--play` it also presses start, and tells you whether the game still works after that:
 
 ```
 $ deadonboot --play "enter, wait 2s, click 50% 70%" ./build/linux
@@ -49,7 +59,45 @@ What happened
 
 You get `report.html` with pictures, the reason and the game's own output, plus `report.json`, `log.txt` and the pictures as files.
 
-## Broken game, or weak computer?
+
+![The report page: the result on top, the reason, and six pictures taken while the game was watched](docs/report.png)
+
+## Requirements 📦
+
+You need [Go](https://go.dev/dl/) 1.27.5 or newer. Then, for each kind of build:
+
+| Build | Where | Also needed |
+|---|---|---|
+| Web | Linux, Windows, macOS | Chrome or Chromium |
+| Linux | Linux | `Xvfb`. With `glxinfo` it can also measure the graphics. On Debian and Ubuntu: `apt install xvfb mesa-utils` |
+| Windows | Windows, on a desktop that is not locked | nothing |
+| Windows | Linux | `Xvfb` and Wine |
+
+## Quick start 🚀
+
+```sh
+go install github.com/jackychenlu/deadonboot@latest
+deadonboot ./build
+```
+
+If your shell can't find `deadonboot`, it is in `~/go/bin`.
+
+## How it works 🧭
+
+```mermaid
+flowchart TD
+    A["Your build"] --> B["Measure this computer<br>show a test picture, read it back"]
+    B --> C["Start the game<br>and look at the screen"]
+    C --> D{"Is there a picture,<br>and does it stay up?"}
+    D -->|yes| P["Press the steps<br>from --play, if any"]
+    P --> OK["It boots<br>exit code 0"]
+    D -->|no| E{"Can the computer<br>be the reason?"}
+    P -->|it breaks here| E
+    E -->|no| X["The build is broken<br>exit code 1"]
+    E -->|yes| U["Cannot tell<br>exit code 3"]
+```
+
+## Broken game, or weak computer? ⚖️
 
 Build servers have no graphics card. Many good games do not start there, so "it crashed on the server" says little.
 
@@ -70,24 +118,7 @@ deadonboot --control ./last-release ./build
 
 If yours fails and that one starts, the computer is fine and your build is what changed. If both fail, blame the computer.
 
-## Install
-
-You need [Go](https://go.dev/dl/) 1.27.5 or newer.
-
-```sh
-go install github.com/jackychenlu/deadonboot@latest
-```
-
-Then, for each kind of build:
-
-| Build | Where | Also needed |
-|---|---|---|
-| Web | Linux, Windows, macOS | Chrome or Chromium |
-| Linux | Linux | `Xvfb`. With `glxinfo` it can also measure the graphics. On Debian and Ubuntu: `apt install xvfb mesa-utils` |
-| Windows | Windows, on a desktop that is not locked | nothing |
-| Windows | Linux | `Xvfb` and Wine |
-
-## Use
+## Use 🎮
 
 ```sh
 deadonboot ./build                      # a folder; it finds the game
@@ -131,7 +162,7 @@ In GitHub Actions:
   with: { name: boot-report, path: deadonboot-report }
 ```
 
-## Good to know
+## Good to know 💡
 
 - **It runs the game.** Only check builds that you trust. On Linux the game gets a hidden screen and an empty home folder, but it is not locked in.
 - **It does not play by itself.** With `--play` it does the steps you wrote, blindly and at fixed times. It has no gamepad and no touch. A game that breaks in level 2 still boots.
@@ -143,9 +174,9 @@ In GitHub Actions:
 - **Web games are served from this computer**, with the right headers. Whether your host sends them is a job for [stuckat90](https://github.com/jackychenlu/stuckat90).
 - To record a game being played, see [playtape](https://github.com/jackychenlu/playtape).
 
-## What has been tried
+## What has been tried ✅
 
-This is a first version. Everything below was run by automated tests on 23 and 24 December 2026. No person has tried it by hand, on their own game or otherwise.
+This is a first version. Everything below was run by automated tests on 23 and 24 December 2026. No person has tried it by hand, on their own game or otherwise. The pictures above come from small test pages checked in headless Chromium 158 on Linux.
 
 | | |
 |---|---|
@@ -158,7 +189,21 @@ This is a first version. Everything below was run by automated tests on 23 and 2
 | A computer with a graphics card, a home edition of Windows, macOS, ARM | Not tried |
 | The look of the report page | Opens in Chrome. No person has looked at it |
 
-## Tests
+## Questions 🤔
+
+### ❓ It says "cannot tell"
+
+The report names what this computer is missing. Add `--control` with a build that you know works, and the answer becomes clear.
+
+### ❓ The picture is there, but everything is pink
+
+That still counts as a boot. Any picture with more than one colour does, so look at the pictures in the report too.
+
+### ❓ Is it safe to check any build?
+
+No. It really runs the game, so only check builds that you trust.
+
+## Development 🛠️
 
 ```sh
 go test ./...
@@ -166,4 +211,6 @@ go test ./...
 
 Tests that need something you do not have are skipped. `DEADONBOOT_GODOT` is the path of Godot 4 for its tests. Without Chrome, `cd test/fakechrome && npm ci` installs a stand-in, and `DEADONBOOT_CHROME=$PWD/test/fakechrome/fakechrome.mjs` uses it. The stand-in is not a browser: it cannot show that anything works in Chrome.
 
-MIT license.
+## License 📝
+
+MIT, see [LICENSE](LICENSE).

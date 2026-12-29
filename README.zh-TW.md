@@ -1,29 +1,39 @@
-# deadonboot
+<div align="center">
 
-遊戲打包好了，它開得起來嗎？
+<h1>deadonboot 💀</h1>
 
-deadonboot 會把成品打開一次，看看畫面，然後告訴你三種答案之一：開得起來、成品有問題，或是這台電腦跑不動。
+<p align="center">
+  <img src="https://img.shields.io/badge/%E5%8F%AF%E4%BB%A5%E6%AA%A2%E6%9F%A5-Linux%20%C2%B7%20Windows%20%C2%B7%20%E7%B6%B2%E9%A0%81%E7%89%88-b3261e?style=for-the-badge" alt="可以檢查: Linux · Windows · 網頁版">
+  <img src="https://img.shields.io/badge/%E9%9C%80%E8%A6%81%E9%A1%AF%E7%A4%BA%E5%8D%A1-%E4%B8%8D%E7%94%A8-1c2620?style=for-the-badge" alt="需要顯示卡: 不用">
+  <img src="https://img.shields.io/badge/go-1.27.5%2B-00add8?style=for-the-badge" alt="go: 1.27.5+">
+  <img src="https://img.shields.io/badge/%E6%8E%88%E6%AC%8A-MIT-1c2620?style=for-the-badge" alt="授權: MIT">
+</p>
 
-[English](README.md)
+<h3><a href="README.md">English</a> | 繁體中文</h3>
 
-```
-$ deadonboot --lang zh-TW ./build/linux
+遊戲打包好了，<b>它開得起來嗎？</b><br>
+deadonboot 會把成品打開一次，看看畫面，然後告訴你三種答案之一：<br>
+開得起來、成品有問題，或是這台電腦跑不動。
 
-✗ 這個成品有問題。
-  linux
-  Godot, Linux · Linux, OpenGL 4.5, llvmpipe · 視窗出現於 0.4 秒 · 觀察了 10.4 秒
+<br>
 
-成品的問題
-  遊戲要讀的檔案不在成品裡
-      res://art/hero.png
-    把它加進引擎的匯出清單，或拿掉用到它的地方。
+![一個壞掉的網頁版成品：檔名只差在大小寫](docs/run-zh.png)
 
-deadonboot-report/report.html
-```
+</div>
 
 不用寫腳本，也不用改遊戲。給它資料夾、`.zip`、程式或 `index.html` 就好。
 
-## 抓得到什麼
+## 功能特色 🎯
+
+- [x] **找出黑畫面、當掉和少掉的檔案**，趕在玩家之前
+- [x] **告訴你要改什麼**：少了哪個檔案、哪個檔名大小寫不對
+- [x] **分得出是不是電腦的問題**，沒有顯示卡的伺服器不會誤報
+- [x] **幫你按下開始**，再看遊戲有沒有壞
+- [x] **和確定能跑的版本對照**
+- [x] **附截圖的報告**，寫明原因和遊戲印出的訊息
+- [x] **結束代碼**可以給自動建置用
+
+### 抓得到什麼
 
 | | |
 |---|---|
@@ -34,7 +44,7 @@ deadonboot-report/report.html
 | **指到某個人的資料夾** | 像 `C:\Users\…\hero.png` 這種路徑 |
 | **卡住** | 沒有視窗、視窗沒有回應，或出錯後畫面完全不動 |
 
-它也能幫你按下開始，再看遊戲有沒有壞：
+加上 `--play`，它會幫你按下開始，再看遊戲有沒有壞：
 
 ```
 $ deadonboot --lang zh-TW --play "enter, wait 2s, click 50% 70%" ./build/linux
@@ -49,7 +59,45 @@ $ deadonboot --lang zh-TW --play "enter, wait 2s, click 50% 70%" ./build/linux
 
 你會拿到 `report.html`，裡面有截圖、原因和遊戲印出的訊息；另外還有 `report.json`、`log.txt` 和截圖檔。
 
-## 是遊戲壞了，還是電腦跑不動？
+
+![報告頁面：最上面是結果，接著是原因，還有觀察時拍的六張截圖。圖中是英文版，加上 --lang zh-TW 就是中文](docs/report.png)
+
+## 環境需求 📦
+
+需要 [Go](https://go.dev/dl/) 1.27.5 以上。再看你要檢查哪一種：
+
+| 成品 | 在哪裡檢查 | 還需要 |
+|---|---|---|
+| 網頁版 | Linux、Windows、macOS | Chrome 或 Chromium |
+| Linux 版 | Linux | `Xvfb`。有 `glxinfo` 還能量繪圖能力。Debian、Ubuntu：`apt install xvfb mesa-utils` |
+| Windows 版 | Windows，桌面不能鎖住 | 不用 |
+| Windows 版 | Linux | `Xvfb` 和 Wine |
+
+## 快速開始 🚀
+
+```sh
+go install github.com/jackychenlu/deadonboot@latest
+deadonboot --lang zh-TW ./build
+```
+
+如果終端機說找不到 `deadonboot`，它在 `~/go/bin` 裡。
+
+## 運作方式 🧭
+
+```mermaid
+flowchart TD
+    A["你的成品"] --> B["先量這台電腦<br>顯示測試圖，再讀回來"]
+    B --> C["啟動遊戲<br>看畫面"]
+    C --> D{"有沒有畫面？<br>有沒有一直開著？"}
+    D -->|有| P["照 --play 的步驟操作<br>（有寫才做）"]
+    P --> OK["開得起來<br>結束代碼 0"]
+    D -->|沒有| E{"可能是<br>電腦的問題嗎？"}
+    P -->|在這裡壞掉| E
+    E -->|不可能| X["成品有問題<br>結束代碼 1"]
+    E -->|有可能| U["無法判斷<br>結束代碼 3"]
+```
+
+## 是遊戲壞了，還是電腦跑不動？ ⚖️
 
 自動打包用的伺服器沒有顯示卡，很多好好的遊戲在那裡也開不起來，所以「在伺服器上當掉」說明不了什麼。
 
@@ -70,24 +118,7 @@ deadonboot --control ./last-release ./build
 
 你的版本失敗、那個版本開得起來，就是新版本變了；兩個都失敗，就是電腦的問題。
 
-## 安裝
-
-需要 [Go](https://go.dev/dl/) 1.27.5 以上。
-
-```sh
-go install github.com/jackychenlu/deadonboot@latest
-```
-
-再看你要檢查哪一種：
-
-| 成品 | 在哪裡檢查 | 還需要 |
-|---|---|---|
-| 網頁版 | Linux、Windows、macOS | Chrome 或 Chromium |
-| Linux 版 | Linux | `Xvfb`。有 `glxinfo` 還能量繪圖能力。Debian、Ubuntu：`apt install xvfb mesa-utils` |
-| Windows 版 | Windows，桌面不能鎖住 | 不用 |
-| Windows 版 | Linux | `Xvfb` 和 Wine |
-
-## 使用
+## 使用 🎮
 
 ```sh
 deadonboot ./build                      # 資料夾，它會自己找到遊戲
@@ -131,7 +162,7 @@ deadonboot --lang zh-TW --out report ./build
   with: { name: boot-report, path: deadonboot-report }
 ```
 
-## 先知道這些
+## 先知道這些 💡
 
 - **它會真的執行遊戲。** 只檢查你信得過的成品。在 Linux 上，遊戲會用隱藏的螢幕和空的家目錄，但沒有被關起來。
 - **它不會自己玩。** `--play` 只會照你寫的步驟、在固定的時間做，不會看畫面判斷，也不支援搖桿和觸控。第二關才壞的遊戲還是算開得起來。
@@ -143,9 +174,9 @@ deadonboot --lang zh-TW --out report ./build
 - **網頁遊戲由這台電腦提供檔案**，並送出正確的標頭。你的網站主機有沒有送對，要用 [stuckat90](https://github.com/jackychenlu/stuckat90) 檢查。
 - 想錄下遊玩畫面，請看 [playtape](https://github.com/jackychenlu/playtape)。
 
-## 試過什麼
+## 試過什麼 ✅
 
-這是第一版。下表都是 2026 年 12 月 23 日和 24 日由自動測試跑出來的，還沒有真人用自己的遊戲或其他方式試過。
+這是第一版。下表都是 2026 年 12 月 23 日和 24 日由自動測試跑出來的，還沒有真人用自己的遊戲或其他方式試過。上面的截圖是在 Linux 的 Chromium 158 檢查小測試頁面時拍的。
 
 | | |
 |---|---|
@@ -158,7 +189,21 @@ deadonboot --lang zh-TW --out report ./build
 | 有顯示卡的電腦、一般家用版 Windows、macOS、ARM | 沒試過 |
 | 報告頁的外觀 | 在 Chrome 打得開，還沒有人看過 |
 
-## 測試
+## 常見問題 🤔
+
+### ❓ 它回答「無法判斷」
+
+報告會寫這台電腦缺什麼。加上 `--control` 和一個確定能跑的版本，就會有明確答案。
+
+### ❓ 有畫面，但全部是粉紅色
+
+這樣還是算開得起來。只要超過一種顏色就算有畫面，所以報告裡的截圖也要看一下。
+
+### ❓ 什麼成品都可以拿來檢查嗎？
+
+不行。它會真的執行遊戲，只檢查你信得過的成品。
+
+## 開發 🛠️
 
 ```sh
 go test ./...
@@ -166,4 +211,6 @@ go test ./...
 
 缺少某樣工具時，用到它的測試會略過。Godot 的測試要把 Godot 4 的路徑放在 `DEADONBOOT_GODOT`。沒有 Chrome 的話，先執行 `cd test/fakechrome && npm ci` 安裝替身，再設定 `DEADONBOOT_CHROME=$PWD/test/fakechrome/fakechrome.mjs`。替身不是瀏覽器，不能證明在 Chrome 上會動。
 
-MIT 授權。
+## 授權 📝
+
+MIT，見 [LICENSE](LICENSE)。
