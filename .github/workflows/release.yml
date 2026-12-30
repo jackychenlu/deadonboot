@@ -1,0 +1,103 @@
+name: release
+# A pull request only builds the downloads and tries them.
+# Pushing a tag such as v0.1.0 also puts them in a draft release. Nobody sees a draft until it is published by hand.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [.github/workflows/release.yml, .github/release-notes.md, go.mod, go.sum, main.go]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, name: windows-x64, goarch: amd64 }
+          - { os: macos-latest, name: macos-arm64, goarch: arm64 }
+          - { os: macos-latest, name: macos-x64, goarch: amd64 }
+          - { os: ubuntu-24.04, name: linux-x64, goarch: amd64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      NAME: deadonboot-${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - name: Build
+        env:
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p pkg files
+          go build -trimpath -ldflags "-s -w" -o pkg/ .
+          cp LICENSE pkg/LICENSE.txt
+          {
+            echo "deadonboot contains the following open source software."
+            printf '\n===== Go standard library\n\n'
+            cat "$(go env GOROOT)/LICENSE"
+            go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}|{{.Dir}}{{end}}{{end}}' . | sort -u |
+              while IFS='|' read -r module dir; do
+                [ -n "$module" ] || continue
+                printf '\n===== %s\n\n' "$module"
+                cat "${dir//\\//}"/LICENSE*
+              done
+          } > pkg/THIRD-PARTY-LICENSES.txt
+          grep '^=====' pkg/THIRD-PARTY-LICENSES.txt
+          if [ "$RUNNER_OS" = Windows ]; then
+            (cd pkg && 7z a "../files/$NAME.zip" .)
+          else
+            tar -czf "files/$NAME.tar.gz" -C pkg .
+          fi
+      # From here on only the finished download is used, away from the source.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb mesa-utils libgl1-mesa-dri
+      - name: Try the download
+        run: |
+          dir="$RUNNER_TEMP/download" && mkdir "$dir"
+          if [ "$RUNNER_OS" = Windows ]; then 7z x "-o$dir" "files/$NAME.zip"; else tar -xzf "files/$NAME.tar.gz" -C "$dir"; fi
+          ls -l "$dir"
+          try() { # expected exit code, then arguments
+            local want="$1" code=0; shift
+            "$dir/deadonboot" --out "$RUNNER_TEMP/report" --watch 3s "$@" || code=$?
+            test "$code" = "$want" || { echo "exit code $code, want $want"; exit 1; }
+          }
+          version="$("$dir/deadonboot" --version | tr -d '\r')" && echo "$version"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then test "$version" = "deadonboot ${GITHUB_REF_NAME#v}"; fi
+          try 0 testdata/web/ok
+          try 1 testdata/web/missing-file
+          if [ "$RUNNER_OS" != macOS ]; then
+            go build -o "$RUNNER_TEMP/game/Gumdrop.exe" ./internal/testgame
+            try 0 "$RUNNER_TEMP/game" -- ok
+            try 1 "$RUNNER_TEMP/game" -- missing-file
+          fi
+          test -s "$RUNNER_TEMP/report/report.html"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.NAME }}
+          path: files/*
+          if-no-files-found: error
+  draft:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd files && sha256sum -- * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag \
+            --title "deadonboot ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md

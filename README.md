@@ -64,7 +64,7 @@ You get `report.html` with pictures, the reason and the game's own output, plus 
 
 ## Requirements 📦
 
-You need [Go](https://go.dev/dl/) 1.27.5 or newer. Then, for each kind of build:
+deadonboot itself is one file that needs nothing else, on Windows 10 or newer, macOS 13 or newer, or Linux. What you need besides it depends on the kind of build:
 
 | Build | Where | Also needed |
 |---|---|---|
@@ -75,12 +75,32 @@ You need [Go](https://go.dev/dl/) 1.27.5 or newer. Then, for each kind of build:
 
 ## Quick start 🚀
 
-```sh
-go install github.com/jackychenlu/deadonboot@latest
-deadonboot ./build
+Download the file for your computer from the [latest release](https://github.com/jackychenlu/deadonboot/releases/latest):
+
+| Computer | File |
+|---|---|
+| Windows, 64-bit | `deadonboot-windows-x64.zip` |
+| Mac with Apple silicon | `deadonboot-macos-arm64.tar.gz` |
+| Mac with an Intel processor | `deadonboot-macos-x64.tar.gz` |
+| Linux, 64-bit Intel or AMD | `deadonboot-linux-x64.tar.gz` |
+
+**Windows:** unpack the zip, open a terminal in that folder and give it your build. It has no window of its own, so a double-click does nothing useful.
+
+```powershell
+.\deadonboot.exe C:\path\to\build
 ```
 
-If your shell can't find `deadonboot`, it is in `~/go/bin`.
+**macOS and Linux:** the same in a terminal, here for Linux:
+
+```sh
+curl -LO https://github.com/jackychenlu/deadonboot/releases/latest/download/deadonboot-linux-x64.tar.gz
+tar -xzf deadonboot-linux-x64.tar.gz
+./deadonboot ./build
+```
+
+If your system warns about the file, see [the questions](#-windows-or-macos-warns-about-the-download).
+
+With [Go](https://go.dev/dl/) 1.27.5 or newer you can also build it yourself: `go install github.com/jackychenlu/deadonboot@latest`. It is then in `~/go/bin`.
 
 ## How it works 🧭
 
@@ -190,6 +210,13 @@ This is a first version. Everything below was run by automated tests on 23 and 2
 | The look of the report page | Opens in Chrome. No person has looked at it |
 
 ## Questions 🤔
+
+### ❓ Windows or macOS warns about the download
+
+The files are not signed with a paid certificate, so the system does not know who made them. GitHub builds them from the code in this repository, and `SHA256SUMS.txt` in the release lists their checksums.
+
+- **Windows:** choose **More info**, then **Run anyway**. With [Smart App Control](https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003) turned on, Windows blocks unsigned programs and allows no exception for a single one.
+- **macOS:** this happens with files downloaded in a browser, not with `curl` as above. Try to open it once, then choose **Open Anyway** under **System Settings > Privacy & Security**.
 
 ### ❓ It says "cannot tell"
 

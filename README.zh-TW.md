@@ -64,7 +64,7 @@ $ deadonboot --lang zh-TW --play "enter, wait 2s, click 50% 70%" ./build/linux
 
 ## 環境需求 📦
 
-需要 [Go](https://go.dev/dl/) 1.27.5 以上。再看你要檢查哪一種：
+deadonboot 本身只有一個檔案，不用另外安裝東西，可以在 Windows 10 以上、macOS 13 以上或 Linux 執行。還需要什麼，要看你檢查哪一種成品：
 
 | 成品 | 在哪裡檢查 | 還需要 |
 |---|---|---|
@@ -75,12 +75,32 @@ $ deadonboot --lang zh-TW --play "enter, wait 2s, click 50% 70%" ./build/linux
 
 ## 快速開始 🚀
 
-```sh
-go install github.com/jackychenlu/deadonboot@latest
-deadonboot --lang zh-TW ./build
+到[最新的 release](https://github.com/jackychenlu/deadonboot/releases/latest) 下載適合你電腦的檔案：
+
+| 電腦 | 檔案 |
+|---|---|
+| Windows 64 位元 | `deadonboot-windows-x64.zip` |
+| Apple 晶片的 Mac | `deadonboot-macos-arm64.tar.gz` |
+| Intel 處理器的 Mac | `deadonboot-macos-x64.tar.gz` |
+| Linux，64 位元 Intel 或 AMD | `deadonboot-linux-x64.tar.gz` |
+
+**Windows：** 解壓縮後，在那個資料夾打開終端機，把成品交給它。它沒有自己的視窗，直接點兩下不會有作用。
+
+```powershell
+.\deadonboot.exe --lang zh-TW C:\path\to\build
 ```
 
-如果終端機說找不到 `deadonboot`，它在 `~/go/bin` 裡。
+**macOS 和 Linux：** 一樣在終端機執行，這裡以 Linux 為例：
+
+```sh
+curl -LO https://github.com/jackychenlu/deadonboot/releases/latest/download/deadonboot-linux-x64.tar.gz
+tar -xzf deadonboot-linux-x64.tar.gz
+./deadonboot --lang zh-TW ./build
+```
+
+如果系統跳出警告，請看[常見問題](#-windows-或-macos-跳出警告)。
+
+有 [Go](https://go.dev/dl/) 1.27.5 以上的話，也可以自己編譯：`go install github.com/jackychenlu/deadonboot@latest`，編好的檔案在 `~/go/bin` 裡。
 
 ## 運作方式 🧭
 
@@ -190,6 +210,13 @@ deadonboot --lang zh-TW --out report ./build
 | 報告頁的外觀 | 在 Chrome 打得開，還沒有人看過 |
 
 ## 常見問題 🤔
+
+### ❓ Windows 或 macOS 跳出警告
+
+這些檔案沒有用付費憑證簽章，所以系統不知道是誰做的。檔案由 GitHub 直接用這個 repo 的程式碼編譯，release 裡的 `SHA256SUMS.txt` 列出每個檔案的檢查碼。
+
+- **Windows：** 按 **其他資訊**，再按 **仍要執行**。如果開著[智慧型應用程式控制](https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003)，Windows 會擋下沒有簽章的程式，也不能只放行其中一個。
+- **macOS：** 用瀏覽器下載的檔案才會這樣，照上面用 `curl` 下載就不會。先試著打開一次，再到 **系統設定 > 隱私權與安全性** 按 **強制打開**。
 
 ### ❓ 它回答「無法判斷」
 
