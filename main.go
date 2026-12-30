@@ -17,6 +17,8 @@ import (
 	"github.com/jackychenlu/deadonboot/internal/report"
 )
 
+const version = "0.1.0"
+
 const usage = `deadonboot starts a packaged game, looks at it and says whether it boots.
 
   deadonboot [options] <build> [-- arguments for the game]
@@ -35,6 +37,7 @@ Options:
   --strict         warnings fail the build too
   --json           print the result as JSON
   --lang en|zh-TW  language of the report
+  --version        print the version
 
 Exit code: 0 it boots, 1 the build is broken, 3 cannot tell because this
 computer may be the reason, 2 wrong usage.
@@ -60,6 +63,7 @@ func run(args []string, out, errs io.Writer) int {
 	strict := f.Bool("strict", false, "")
 	asJSON := f.Bool("json", false, "")
 	lang := f.String("lang", defaultLang(), "")
+	showVersion := f.Bool("version", false, "")
 
 	fail := func(code int, format string, a ...any) int {
 		fmt.Fprintf(errs, "deadonboot: "+format+"\n", a...)
@@ -79,6 +83,10 @@ func run(args []string, out, errs io.Writer) int {
 		}
 		builds = append(builds, f.Arg(0))
 		rest = f.Args()[1:]
+	}
+	if *showVersion {
+		fmt.Fprintln(out, "deadonboot", version)
+		return 0
 	}
 	l := report.Lang(*lang)
 	switch {

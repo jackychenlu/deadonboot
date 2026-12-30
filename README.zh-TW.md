@@ -64,7 +64,7 @@ $ deadonboot --lang zh-TW --play "enter, wait 2s, click 50% 70%" ./build/linux
 
 ## 環境需求 📦
 
-需要 [Go](https://go.dev/dl/) 1.27.5 以上。再看你要檢查哪一種：
+deadonboot 本身只有一個檔案，不用另外安裝東西，可以在 Windows 10 以上、macOS 13 以上或 Linux 執行。還需要什麼，要看你檢查哪一種成品：
 
 | 成品 | 在哪裡檢查 | 還需要 |
 |---|---|---|
@@ -75,12 +75,32 @@ $ deadonboot --lang zh-TW --play "enter, wait 2s, click 50% 70%" ./build/linux
 
 ## 快速開始 🚀
 
-```sh
-go install github.com/jackychenlu/deadonboot@latest
-deadonboot --lang zh-TW ./build
+到[最新的 release](https://github.com/jackychenlu/deadonboot/releases/latest) 下載適合你電腦的檔案：
+
+| 電腦 | 檔案 |
+|---|---|
+| Windows 64 位元 | `deadonboot-windows-x64.zip` |
+| Apple 晶片的 Mac | `deadonboot-macos-arm64.tar.gz` |
+| Intel 處理器的 Mac | `deadonboot-macos-x64.tar.gz` |
+| Linux，64 位元 Intel 或 AMD | `deadonboot-linux-x64.tar.gz` |
+
+**Windows：** 解壓縮後，在那個資料夾打開終端機，把成品交給它。它沒有自己的視窗，直接點兩下不會有作用。
+
+```powershell
+.\deadonboot.exe --lang zh-TW C:\path\to\build
 ```
 
-如果終端機說找不到 `deadonboot`，它在 `~/go/bin` 裡。
+**macOS 和 Linux：** 一樣在終端機執行，這裡以 Linux 為例：
+
+```sh
+curl -LO https://github.com/jackychenlu/deadonboot/releases/latest/download/deadonboot-linux-x64.tar.gz
+tar -xzf deadonboot-linux-x64.tar.gz
+./deadonboot --lang zh-TW ./build
+```
+
+如果系統跳出警告，請看[常見問題](#-windows-或-macos-跳出警告)。
+
+有 [Go](https://go.dev/dl/) 1.27.5 以上的話，也可以自己編譯：`go install github.com/jackychenlu/deadonboot@latest`，編好的檔案在 `~/go/bin` 裡。
 
 ## 運作方式 🧭
 
@@ -176,20 +196,27 @@ deadonboot --lang zh-TW --out report ./build
 
 ## 試過什麼 ✅
 
-這是第一版。下表都是 2026 年 12 月 23 日和 24 日由自動測試跑出來的，還沒有真人用自己的遊戲或其他方式試過。上面的截圖是在 Linux 的 Chromium 158 檢查小測試頁面時拍的。
+這是第一版。下表都是 2026 年 12 月 23 日和 24 日由自動測試跑出來的（macOS 是 12 月 30 日），還沒有真人用自己的遊戲或其他方式試過。上面的截圖是在 Linux 的 Chromium 158 檢查小測試頁面時拍的。
 
 | | |
 |---|---|
 | Linux 版 | 在沒有顯示卡的 Ubuntu 24.04 上跑過：一個小測試遊戲的 20 種情況（有好有壞）、LÖVE 11.5、Godot 4.8 |
 | 用 Wine 跑 Windows 版 | 用測試遊戲在 Wine 9 上跑過。Godot 4.8 在這版 Wine 還沒畫圖就當掉，工具回答「無法判斷」，這是對的 |
 | 在 Windows 上跑 Windows 版 | 用測試遊戲在 GitHub 的 Windows Server 2025 上跑過。那裡沒有顯示卡，OpenGL 只有 1.1，所以黑畫面會回答「無法判斷」，加上 `--control` 才有明確答案 |
-| 網頁版 | 用小測試頁面在 GitHub 的 Linux 和 Windows 上、以真的 Chrome 跑過，包括 WebGL 2。還沒試過 Godot 或 Unity 匯出的網頁 |
+| 網頁版 | 用小測試頁面在 GitHub 的 Linux 和 Windows 上、以真的 Chrome 跑過，包括 WebGL 2。在 Apple 晶片和 Intel 的 macOS 上，各檢查過一個正常和一個壞掉的測試頁面。還沒試過 Godot 或 Unity 匯出的網頁 |
 | `--play` | 用測試遊戲在 Linux、Wine 和 Windows Server 2025 上跑過，用測試頁面在 Chrome 跑過，也在 Linux 上用 LÖVE 11.5 和 Godot 4.8 跑過，按鍵和點擊都有收到；按住不放只用測試遊戲試過。沒試過用 Raw Input 或 DirectInput 讀鍵盤的遊戲，也沒試過有人正在用的桌面 |
 | Unity、Unreal、GLFW、SDL | 沒有啟動過，只用範例訊息確認認得出它們的錯誤 |
-| 有顯示卡的電腦、一般家用版 Windows、macOS、ARM | 沒試過 |
+| 有顯示卡的電腦、一般家用版 Windows、ARM 的 Windows 或 Linux | 沒試過 |
 | 報告頁的外觀 | 在 Chrome 打得開，還沒有人看過 |
 
 ## 常見問題 🤔
+
+### ❓ Windows 或 macOS 跳出警告
+
+這些檔案沒有用付費憑證簽章，所以系統不知道是誰做的。檔案由 GitHub 直接用這個 repo 的程式碼編譯，release 裡的 `SHA256SUMS.txt` 列出每個檔案的檢查碼。
+
+- **Windows：** 按 **其他資訊**，再按 **仍要執行**。如果開著[智慧型應用程式控制](https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003)，Windows 會擋下沒有簽章的程式，也不能只放行其中一個。
+- **macOS：** 用瀏覽器下載的檔案才會這樣，照上面用 `curl` 下載就不會。先試著打開一次，再到 **系統設定 > 隱私權與安全性** 按 **強制打開**。
 
 ### ❓ 它回答「無法判斷」
 

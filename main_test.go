@@ -19,6 +19,7 @@ func TestUsage(t *testing.T) {
 	}{
 		{nil, 2, "<build> is"},
 		{[]string{"--help"}, 0, "Exit code"},
+		{[]string{"--version"}, 0, "deadonboot " + version},
 		{[]string{"--nonsense", "x"}, 2, "nonsense"},
 		{[]string{"a", "b"}, 2, "name one build"},
 		{[]string{"--lang", "fr", "a"}, 2, "--lang"},
